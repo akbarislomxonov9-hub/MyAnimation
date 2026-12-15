@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import HtmlAnimationStudio from './HtmlAnimationStudio';
+import OfflineGamesSection from './OfflineGamesSection';
 
 type PhysicsPreset = 'magnetic' | 'lattice' | 'interference' | 'orbital';
 
@@ -359,41 +360,60 @@ function InteractivePhysicsSandbox({
   );
 }
 
-export default function MonsSections() {
+export default function MonsSections({
+  siteTheme,
+  onToggleSiteTheme,
+}: {
+  siteTheme: 'light' | 'dark';
+  onToggleSiteTheme: () => void;
+}) {
   const [preset, setPreset] = useState<PhysicsPreset>('magnetic');
   const [forceStrength, setForceStrength] = useState(0.75);
   const [pulseNonce, setPulseNonce] = useState(0);
 
   const motionReveal = useRevealInView(0.1);
+  const isDark = siteTheme === 'dark';
 
   return (
-    <main className="relative z-10 bg-[#E6E8EA] text-[#111012]">
+    <main
+      className={`relative z-10 transition-colors ${
+        isDark ? 'bg-[#0D0F13] text-[#F3F4F6]' : 'bg-[#E6E8EA] text-[#111012]'
+      }`}
+    >
       {/* Animated Marquee Ribbon Divider */}
       <div className="border-t border-b border-[#111012]/12 bg-[#1B1C1F] text-[#E9EAEC] overflow-hidden py-3 select-none">
         <div className="marquee-track font-['JB_Mono',monospace] text-xs font-medium tracking-[0.14em] uppercase whitespace-nowrap">
-          <span>300 HTML & CSS Animations · Live Sandboxed Preview · Buttons · Cursors · Hover & Active States ·</span>
-          <span>300 HTML & CSS Animations · Live Sandboxed Preview · Buttons · Cursors · Hover & Active States ·</span>
+          <span>900 HTML & CSS Animations · 100 Offline Dino & Arcade Games · Dark & Light Mode · @Akbarbek_busines ·</span>
+          <span>900 HTML & CSS Animations · 100 Offline Dino & Arcade Games · Dark & Light Mode · @Akbarbek_busines ·</span>
         </div>
       </div>
 
-      {/* SECTION 1 & 2: LIVE HTML/CSS WORKBENCH (#studio) + 100 ANIMATIONS GRID (#animations) */}
-      <HtmlAnimationStudio />
+      {/* SECTION 1 & 2: LIVE HTML/CSS WORKBENCH (#studio) + 900 ANIMATIONS GRID (#animations) */}
+      <HtmlAnimationStudio siteTheme={siteTheme} />
 
       {/* SECTION 3: INTERACTIVE MOTION PHYSICS SANDBOX (#motion) */}
       <section
         id="motion"
-        className="border-t border-[#111012]/12 px-6 md:px-12 lg:px-16 py-20 lg:py-24 max-w-[1440px] mx-auto"
+        className={`border-t px-6 md:px-12 lg:px-16 py-20 lg:py-24 max-w-[1440px] mx-auto ${
+          isDark ? 'border-white/12' : 'border-[#111012]/12'
+        }`}
       >
         <div
           ref={motionReveal.ref}
           className={`reveal-block ${motionReveal.visible ? 'is-visible' : ''}`}
         >
           <div className="max-w-2xl mb-12">
-            <div className="font-['JB_Mono',monospace] text-xs font-medium tracking-[0.14em] uppercase text-[#4D4A4E] mb-3">
+            <div
+              className={`font-['JB_Mono',monospace] text-xs font-medium tracking-[0.14em] uppercase mb-3 ${
+                isDark ? 'text-[#9CA3AF]' : 'text-[#4D4A4E]'
+              }`}
+            >
               03. Kinetic Physics Lab
             </div>
             <h2
-              className="font-['Sora',sans-serif] font-semibold text-[#111012] tracking-[-0.025em] leading-[1.08] m-0"
+              className={`font-['Sora',sans-serif] font-semibold tracking-[-0.025em] leading-[1.08] m-0 ${
+                isDark ? 'text-white' : 'text-[#111012]'
+              }`}
               style={{ fontSize: 'clamp(1.85rem, 3.4vw, 3rem)', textWrap: 'balance' }}
             >
               Move your cursor inside the simulation field.
@@ -401,7 +421,13 @@ export default function MonsSections() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            <div className="lg:col-span-5 flex flex-col justify-between border border-[#111012]/12 bg-[#F0F2F4] p-6">
+            <div
+              className={`lg:col-span-5 flex flex-col justify-between border p-6 ${
+                isDark
+                  ? 'border-white/14 bg-[#161922] text-[#F3F4F6]'
+                  : 'border-[#111012]/12 bg-[#F0F2F4] text-[#111012]'
+              }`}
+            >
               <div className="flex flex-col divide-y divide-[#111012]/10">
                 {PHYSICS_PRESETS.map((item) => {
                   const isActive = item.id === preset;
@@ -422,13 +448,23 @@ export default function MonsSections() {
                         </span>
                         <span
                           className={`font-['Sora',sans-serif] text-base font-semibold transition-colors ${
-                            isActive ? 'text-[#111012]' : 'text-[#4D4A4E] group-hover:text-[#111012]'
+                            isActive
+                              ? isDark
+                                ? 'text-white'
+                                : 'text-[#111012]'
+                              : isDark
+                                ? 'text-white/60 group-hover:text-white'
+                                : 'text-[#4D4A4E] group-hover:text-[#111012]'
                           }`}
                         >
                           {item.name}
                         </span>
                       </div>
-                      <span className="font-['JB_Mono',monospace] text-[11px] tracking-[0.06em] uppercase text-[#4D4A4E]">
+                      <span
+                        className={`font-['JB_Mono',monospace] text-[11px] tracking-[0.06em] uppercase ${
+                          isDark ? 'text-[#9CA3AF]' : 'text-[#4D4A4E]'
+                        }`}
+                      >
                         {item.metric}
                       </span>
                     </button>
@@ -436,8 +472,8 @@ export default function MonsSections() {
                 })}
               </div>
 
-              <div className="mt-6 pt-5 border-t border-[#111012]/15 space-y-4">
-                <p className="font-['Sora',sans-serif] text-sm leading-relaxed text-[#111012] m-0">
+              <div className="mt-6 pt-5 border-t border-current/15 space-y-4">
+                <p className="font-['Sora',sans-serif] text-sm leading-relaxed m-0">
                   {PHYSICS_PRESETS.find((p) => p.id === preset)?.detail}
                 </p>
 
@@ -485,42 +521,45 @@ export default function MonsSections() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mt-10 pt-10 border-t border-[#111012]/12">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mt-10 pt-10 border-t border-current/12">
             <div>
-              <div className="font-['JB_Mono',monospace] text-[11px] tracking-[0.1em] uppercase text-[#4D4A4E] mb-1">
+              <div className="font-['JB_Mono',monospace] text-[11px] tracking-[0.1em] uppercase opacity-70 mb-1">
                 HTML & CSS Presets
               </div>
-              <div className="font-['Sora',sans-serif] text-2xl md:text-3xl font-semibold text-[#111012]">
-                <AnimatedMetric target={300} suffix="demos" />
+              <div className="font-['Sora',sans-serif] text-2xl md:text-3xl font-semibold">
+                <AnimatedMetric target={900} suffix="demos" />
               </div>
             </div>
             <div>
-              <div className="font-['JB_Mono',monospace] text-[11px] tracking-[0.1em] uppercase text-[#4D4A4E] mb-1">
+              <div className="font-['JB_Mono',monospace] text-[11px] tracking-[0.1em] uppercase opacity-70 mb-1">
+                Offline Arcade Games
+              </div>
+              <div className="font-['Sora',sans-serif] text-2xl md:text-3xl font-semibold">
+                <AnimatedMetric target={100} suffix="games" />
+              </div>
+            </div>
+            <div>
+              <div className="font-['JB_Mono',monospace] text-[11px] tracking-[0.1em] uppercase opacity-70 mb-1">
                 Target Frame Rate
               </div>
-              <div className="font-['Sora',sans-serif] text-2xl md:text-3xl font-semibold text-[#111012]">
+              <div className="font-['Sora',sans-serif] text-2xl md:text-3xl font-semibold">
                 <AnimatedMetric target={60} suffix="FPS" />
               </div>
             </div>
             <div>
-              <div className="font-['JB_Mono',monospace] text-[11px] tracking-[0.1em] uppercase text-[#4D4A4E] mb-1">
-                Repel Damping Window
-              </div>
-              <div className="font-['Sora',sans-serif] text-2xl md:text-3xl font-semibold text-[#111012]">
-                <AnimatedMetric target={220} suffix="ms" />
-              </div>
-            </div>
-            <div>
-              <div className="font-['JB_Mono',monospace] text-[11px] tracking-[0.1em] uppercase text-[#4D4A4E] mb-1">
+              <div className="font-['JB_Mono',monospace] text-[11px] tracking-[0.1em] uppercase opacity-70 mb-1">
                 Active Orbital Nodes
               </div>
-              <div className="font-['Sora',sans-serif] text-2xl md:text-3xl font-semibold text-[#111012]">
+              <div className="font-['Sora',sans-serif] text-2xl md:text-3xl font-semibold">
                 <AnimatedMetric target={72} suffix="nodes" />
               </div>
             </div>
           </div>
         </div>
       </section>
+
+      {/* SECTION 4: 100 PLAYABLE OFFLINE NO-INTERNET ARCADE GAMES (#games) */}
+      <OfflineGamesSection siteTheme={siteTheme} />
 
       {/* Quiet Footer */}
       <footer className="bg-[#1B1C1F] border-t border-white/12 text-[#CBD7D7]/75 px-6 md:px-12 lg:px-16 py-10">
@@ -539,11 +578,18 @@ export default function MonsSections() {
               <span className="w-1 h-2 bg-[#E0313F] -skew-x-[20deg]" />
             </div>
             <span className="font-['JB_Mono',monospace] text-xs tracking-[0.1em] uppercase">
-              MONS · 300 HTML & CSS Animation Lab
+              MONS · 900 Animations & 100 Offline Games · @Akbarbek_busines
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 font-['JB_Mono',monospace] text-[11px] tracking-[0.1em] uppercase">
+          <div className="flex flex-wrap items-center gap-5 font-['JB_Mono',monospace] text-[11px] tracking-[0.1em] uppercase">
+            <button
+              type="button"
+              onClick={onToggleSiteTheme}
+              className="px-3 py-1.5 bg-[#E0313F] text-white border-0 font-bold cursor-pointer whitespace-nowrap"
+            >
+              {isDark ? '☀ Light Mode' : '☾ Dark Mode'}
+            </button>
             <a href="#hero-wrap" className="text-[#CBD7D7]/80 hover:text-[#E0313F] no-underline transition-colors">
               Hero ↑
             </a>
@@ -551,7 +597,10 @@ export default function MonsSections() {
               Studio
             </a>
             <a href="#animations" className="text-[#CBD7D7]/80 hover:text-[#E0313F] no-underline transition-colors">
-              300 Animations
+              900 Animations
+            </a>
+            <a href="#games" className="text-[#CBD7D7]/80 hover:text-[#E0313F] no-underline transition-colors">
+              100 Games
             </a>
             <a href="#motion" className="text-[#CBD7D7]/80 hover:text-[#E0313F] no-underline transition-colors">
               Motion

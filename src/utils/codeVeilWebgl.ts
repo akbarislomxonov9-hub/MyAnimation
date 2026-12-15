@@ -1,41 +1,25 @@
 const TRAIL_W = 360;
 const TRAIL_H = 225;
 
-const CODE_LINES = [
-  'import { UnmaskKernel, ShaderPass } from "@mons/webgl";',
-  'import { FieldSystem08, Vector2 } from "./runtime/core";',
-  '',
-  'export interface TrailUniforms {',
-  '  readonly u_time: number;',
-  '  readonly u_reveal: number;',
-  '  readonly accentHex: 0xE0313F;',
-  '}',
-  '',
-  'const FRAG_KERNEL = /* glsl */ `',
-  '  float nz = vnoise(v_uv * vec2(14.0, 9.3) + u_t * vec2(0.35, -0.2));',
-  '  float tr = texture2D(u_trail, v_uv).r + (nz - 0.5) * 0.18;',
-  '  float mask = smoothstep(0.36, 0.45, tr);',
-  '  vec3 rim = mix(vec3(0.878, 0.192, 0.247), vec3(1.0, 0.86, 0.87), edge);',
-  '  gl_FragColor = vec4(mix(codeRgb, rim, glow) * alpha, alpha);',
-  '`;',
-  '',
-  'export async function bootstrapFieldStage(canvas: HTMLCanvasElement) {',
-  '  const gl = canvas.getContext("webgl", { premultipliedAlpha: true });',
-  '  if (!gl) throw new Error("WEBGL_UNAVAILABLE");',
-  '  const buffer = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);',
-  '  await loadPortraitCutout("/assets/portrait_exact.png");',
-  '  return { status: "READY", fps: 60, accent: "#E0313F" };',
-  '}',
-  '',
-  '// Magnetic repel parallax · exponential settle dt / 220ms',
-  'function updateRepel(curr: Vector2, target: Vector2, dt: number) {',
-  '  const k = 1 - Math.exp(-dt / 220);',
-  '  curr.x += (target.x - curr.x) * k;',
-  '  curr.y += (target.y - curr.y) * k;',
-  '}',
-  '',
-  'const SYSTEM_TAGS = ["TRK_01/HOOD", "TRK_02/SHELL", "SYS_08/DEV"];',
-  'while (energy > 0.004) renderFrame(performance.now());',
+const HACKER_LINES = [
+  'root@akow-node:~# ./exploit --status=404 --bypass-veil',
+  '[+] HTTP 404 INTERCEPTED -> REDIRECTING KERNEL STREAM...',
+  'const PAYLOAD = { alias: "Akow", ig: "@1slomkhanow", biz: "@Akbarbek_busines", tg: "@Islomxonow" };',
+  '0x7FFE8A04  4D 4F 4E 53  2F 2F 34 30  34 5F 42 59 50 41 53 53  |MONS//404_BYPASS|',
+  'ssh -i ~/.ssh/akow_ed25519 root@10.0.8.404 -p 2222',
+  'decrypt_stream(cipher_buf, 0xE0313F) => OK [12.4ms]',
+  'export interface MatrixVeil { readonly entropy: number; hook: "HTML5+CSS3"; }',
+  '01001011 01001001 01001110 01000101 01010100 01001001 01000011',
+  'SCANNING PORT 443 :: @Akbarbek_busines :: IG_BUSINESS_VERIFIED',
+  'INJECTING_FRAGMENT_SHADER(u_trail, u_time, vec3(0.13, 0.77, 0.37));',
+  'while (cursor.active) { repelBackground(pointer.vx, pointer.vy); }',
+  'MOUNTING MODULE: @Islomxonow -> TELEGRAM_RELAY [CONNECTED]',
+  '0x0040F1B0  E9 88 12 FF  3A 4B 90 11  41 4B 4F 57 00 40 34 30  |....:K..AKOW.@40|',
+  'chmod +x ./900_anims_100_games.sh && ./render --live-sandbox',
+  '[WARN] ERR_404_OVERRIDE_ACTIVE :: TRACE ROUTE UNLOCKED BY CURSOR',
+  'const hash = sha256("Akow::@1slomkhanow::@Akbarbek_busines::@Islomxonow").slice(0, 16);',
+  'gl_FragColor = vec4(mix(matrixRgb, crimsonRim, edgeGlow), alpha);',
+  '[OK] 900 ANIMATIONS + 100 OFFLINE GAMES LOADED IN MEMORY',
 ];
 
 const VERT_SRC = `
@@ -75,12 +59,11 @@ float vnoise(vec2 p) {
 void main() {
   vec3 codeRgb = texture2D(u_veil, v_uv).rgb;
 
-  float nz = vnoise(v_uv * vec2(16.0, 10.0) + u_t * vec2(0.32, -0.22)) * 0.55
-           + vnoise(v_uv * vec2(36.0, 24.0) - u_t * 0.45) * 0.45;
+  float nz = vnoise(v_uv * vec2(18.0, 11.0) + u_t * vec2(0.42, -0.28)) * 0.55
+           + vnoise(v_uv * vec2(40.0, 26.0) - u_t * 0.55) * 0.45;
 
   float rawTrail = texture2D(u_trail, v_uv).r;
 
-  // Expanding radial wipe when full reveal is toggled
   float centerDist = length((v_uv - vec2(0.5, 0.48)) * vec2(1.25, 1.0));
   float wipeVal = u_reveal > 0.001
     ? clamp((u_reveal * 1.18 - centerDist) * 3.5 + 0.45, 0.0, 1.0)
@@ -89,10 +72,9 @@ void main() {
   float combined = max(rawTrail, wipeVal);
   float tr = combined + (nz - 0.5) * 0.16;
 
-  float revealMask = smoothstep(0.35, 0.44, tr);
+  float revealMask = smoothstep(0.34, 0.44, tr);
   float veilAlpha = 1.0 - revealMask;
 
-  // Spatial gradient for cherry-red + pink-white edge rim
   vec2 px = vec2(1.8 / 360.0, 1.8 / 225.0);
   float tx1 = texture2D(u_trail, v_uv + vec2(px.x, 0.0)).r;
   float tx0 = texture2D(u_trail, v_uv - vec2(px.x, 0.0)).r;
@@ -108,12 +90,13 @@ void main() {
   float glow = edge * (1.0 - smoothstep(0.0, 0.22, abs(tr - 0.395)));
   float line = edge * smoothstep(0.365, 0.395, tr) * (1.0 - smoothstep(0.395, 0.425, tr));
 
-  vec3 red = vec3(0.878, 0.192, 0.247);
-  vec3 pink = vec3(1.0, 0.86, 0.87);
+  vec3 hackerGreen = vec3(0.133, 0.773, 0.369);
+  vec3 crimson = vec3(0.878, 0.192, 0.247);
+  vec3 spark = mix(crimson, hackerGreen, 0.45 + 0.55 * sin(u_t * 3.0 + v_uv.y * 12.0));
 
-  vec3 outRgb = mix(codeRgb, red, glow * 0.92);
-  outRgb = mix(outRgb, pink, line * 0.95);
-  outRgb += red * glow * glow * 0.35;
+  vec3 outRgb = mix(codeRgb, spark, glow * 0.92);
+  outRgb = mix(outRgb, vec3(0.92, 1.0, 0.94), line * 0.92);
+  outRgb += spark * glow * glow * 0.36;
 
   float outAlpha = clamp(max(veilAlpha, glow * 0.92), 0.0, 1.0);
   gl_FragColor = vec4(outRgb * outAlpha, outAlpha);
@@ -189,7 +172,6 @@ export function initCodeVeilWebGL(
   gl.enableVertexAttribArray(aPos);
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-  // Live animated code canvas (720p internal resolution for crisp monospace + fast GPU upload)
   const veilCanvas = document.createElement('canvas');
   veilCanvas.width = 1280;
   veilCanvas.height = 720;
@@ -224,18 +206,45 @@ export function initCodeVeilWebGL(
   let revealCurr = 0;
   let promptFade = 1;
 
-  // Typing state for multiple active IDE panes
+  // Deterministic falling matrix rain streams
+  const matrixCols = 42;
+  const drops = Array.from({ length: matrixCols }, (_, i) => ({
+    offset: (i * 19.37) % 40,
+    speed: 4 + (i % 5) * 1.8,
+  }));
+
   const drawAnimatedCode = (nowSec: number) => {
     const W = veilCanvas.width;
     const H = veilCanvas.height;
 
-    // Deep obsidian IDE surface
-    vctx.fillStyle = '#0B0C0F';
+    vctx.fillStyle = '#07090B';
     vctx.fillRect(0, 0, W, H);
 
-    // Subtle animated 32px blueprint grid drifting gently
-    const gridShiftY = (nowSec * 12) % 32;
-    vctx.strokeStyle = 'rgba(203, 215, 215, 0.045)';
+    // Matrix falling hex / binary rain layer
+    vctx.font = '600 11px "JB Mono", monospace';
+    vctx.textBaseline = 'top';
+    const colW = W / matrixCols;
+    for (let c = 0; c < matrixCols; c++) {
+      const d = drops[c];
+      const headRow = Math.floor((nowSec * d.speed + d.offset) % 44);
+      const x = c * colW + 6;
+      for (let r = 0; r < 8; r++) {
+        const row = headRow - r;
+        if (row < 0 || row > 42) continue;
+        const charIdx = (c * 7 + row * 13 + Math.floor(nowSec * 6)) % 16;
+        const hexChar = charIdx.toString(16).toUpperCase();
+        const alpha = (1 - r / 8) * 0.22;
+        vctx.fillStyle =
+          r === 0
+            ? 'rgba(187, 247, 208, 0.38)'
+            : `rgba(34, 197, 94, ${alpha.toFixed(3)})`;
+        vctx.fillText(hexChar, x, row * 17);
+      }
+    }
+
+    // Subtle animated 32px blueprint grid
+    const gridShiftY = (nowSec * 14) % 32;
+    vctx.strokeStyle = 'rgba(34, 197, 94, 0.055)';
     vctx.lineWidth = 1;
     vctx.beginPath();
     for (let x = 0; x < W; x += 32) {
@@ -248,101 +257,92 @@ export function initCodeVeilWebGL(
     }
     vctx.stroke();
 
-    // Subtle scanning red telemetry bus line
-    const scanY = ((nowSec * 90) % (H + 120)) - 60;
-    const scanGrad = vctx.createLinearGradient(0, scanY - 40, 0, scanY + 40);
-    scanGrad.addColorStop(0, 'rgba(224, 49, 63, 0)');
-    scanGrad.addColorStop(0.5, 'rgba(224, 49, 63, 0.08)');
-    scanGrad.addColorStop(1, 'rgba(224, 49, 63, 0)');
+    // Dual crimson / green security scanline
+    const scanY = ((nowSec * 115) % (H + 120)) - 60;
+    const scanGrad = vctx.createLinearGradient(0, scanY - 36, 0, scanY + 36);
+    scanGrad.addColorStop(0, 'rgba(34, 197, 94, 0)');
+    scanGrad.addColorStop(0.5, 'rgba(224, 49, 63, 0.12)');
+    scanGrad.addColorStop(1, 'rgba(34, 197, 94, 0)');
     vctx.fillStyle = scanGrad;
-    vctx.fillRect(0, scanY - 40, W, 80);
+    vctx.fillRect(0, scanY - 36, W, 72);
 
-    // 2 scrolling & typing code columns
+    // Dual scrolling & live-typing hacker terminal streams
     const cols = [
-      { x: 48, lineOffset: 0, speed: 1.8, scrollSpeed: 16 },
-      { x: 668, lineOffset: 15, speed: 2.2, scrollSpeed: 21 },
+      { x: 42, lineOffset: 0, scrollSpeed: 19 },
+      { x: 660, lineOffset: 9, scrollSpeed: 24 },
     ];
 
-    vctx.font = '500 13.5px "JB Mono", monospace';
+    vctx.font = '500 13px "JB Mono", monospace';
     vctx.textBaseline = 'top';
 
-    const lineH = 25;
-    const totalLines = CODE_LINES.length;
+    const lineH = 26;
+    const totalLines = HACKER_LINES.length;
 
     cols.forEach((col, colIdx) => {
       const scrollPx = (nowSec * col.scrollSpeed) % (totalLines * lineH);
-      const typingRow = Math.floor(nowSec * 2.4 + colIdx * 7) % totalLines;
-      const typingFrac = (nowSec * 2.4 + colIdx * 7) % 1;
+      const typingRow = Math.floor(nowSec * 2.6 + colIdx * 5) % totalLines;
+      const typingFrac = (nowSec * 2.6 + colIdx * 5) % 1;
 
-      // Column vertical divider
-      vctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      vctx.strokeStyle = 'rgba(34, 197, 94, 0.1)';
       vctx.beginPath();
-      vctx.moveTo(col.x - 16, 48);
-      vctx.lineTo(col.x - 16, H - 48);
+      vctx.moveTo(col.x - 14, 44);
+      vctx.lineTo(col.x - 14, H - 44);
       vctx.stroke();
 
-      for (let i = -2; i < 34; i++) {
+      for (let i = -2; i < 32; i++) {
         const rawIdx = ((i + col.lineOffset) % totalLines + totalLines) % totalLines;
         const y = i * lineH - scrollPx + (scrollPx > totalLines * lineH * 0.5 ? totalLines * lineH : 0);
         const wrappedY = ((y % (totalLines * lineH)) + totalLines * lineH) % (totalLines * lineH) - lineH;
-        if (wrappedY < 30 || wrappedY > H - 30) continue;
+        if (wrappedY < 32 || wrappedY > H - 32) continue;
 
         const lineNum = String(rawIdx + 1).padStart(3, '0');
-        vctx.fillStyle = 'rgba(203, 215, 215, 0.24)';
+        vctx.fillStyle = 'rgba(34, 197, 94, 0.34)';
         vctx.fillText(lineNum, col.x, wrappedY);
 
-        const fullLine = CODE_LINES[rawIdx];
+        const fullLine = HACKER_LINES[rawIdx];
         const isTyping = rawIdx === typingRow;
         const visibleCount = isTyping
           ? Math.max(1, Math.floor(fullLine.length * Math.min(1, typingFrac * 1.25)))
           : fullLine.length;
         const text = fullLine.slice(0, visibleCount);
 
-        // Syntax-tinted coloring
-        if (text.trimStart().startsWith('//')) {
-          vctx.fillStyle = 'rgba(203, 215, 215, 0.42)';
-        } else if (
-          text.includes('import') ||
-          text.includes('export') ||
-          text.includes('const') ||
-          text.includes('function') ||
-          text.includes('async')
-        ) {
-          vctx.fillStyle = '#E9EAEC';
-        } else if (text.includes('0xE0313F') || text.includes('#E0313F') || text.includes('vec3')) {
+        if (text.includes('404') || text.includes('[WARN]') || text.includes('0xE0313F')) {
           vctx.fillStyle = '#E0313F';
+        } else if (text.includes('Akow') || text.includes('@1slomkhanow') || text.includes('@Islomxonow')) {
+          vctx.fillStyle = '#38BDF8';
+        } else if (text.startsWith('[OK]') || text.startsWith('[+]') || text.startsWith('root@')) {
+          vctx.fillStyle = '#4ADE80';
         } else {
-          vctx.fillStyle = 'rgba(203, 215, 215, 0.84)';
+          vctx.fillStyle = 'rgba(134, 239, 172, 0.86)';
         }
 
-        const textX = col.x + 42;
+        const textX = col.x + 40;
         vctx.fillText(text, textX, wrappedY);
 
-        // Blinking cherry-red block cursor on active typing line
-        if (isTyping && Math.floor(nowSec * 3.5) % 2 === 0) {
+        if (isTyping && Math.floor(nowSec * 4) % 2 === 0) {
           const tw = vctx.measureText(text).width;
-          vctx.fillStyle = '#E0313F';
-          vctx.fillRect(textX + tw + 3, wrappedY + 1, 8, 15);
+          vctx.fillStyle = '#4ADE80';
+          vctx.fillRect(textX + tw + 3, wrappedY + 1, 8, 14);
         }
       }
     });
 
-    // Center prompt pill indicator on the closed code veil (fades out once wiped)
+    // Center prompt on closed hacker veil
     if (promptFade > 0.02) {
-      const promptAlpha = (0.65 + 0.35 * Math.sin(nowSec * 2.6)) * promptFade;
+      const promptAlpha = (0.65 + 0.35 * Math.sin(nowSec * 3.1)) * promptFade;
       vctx.save();
       vctx.globalAlpha = promptFade;
-      vctx.fillStyle = 'rgba(27, 28, 31, 0.92)';
-      vctx.fillRect(W / 2 - 205, H / 2 - 22, 410, 44);
-      vctx.strokeStyle = `rgba(224, 49, 63, ${promptAlpha.toFixed(2)})`;
+      vctx.fillStyle = 'rgba(11, 14, 16, 0.94)';
+      vctx.fillRect(W / 2 - 220, H / 2 - 24, 440, 48);
+      vctx.strokeStyle = `rgba(34, 197, 94, ${promptAlpha.toFixed(2)})`;
       vctx.lineWidth = 1.5;
-      vctx.strokeRect(W / 2 - 205, H / 2 - 22, 410, 44);
+      vctx.strokeRect(W / 2 - 220, H / 2 - 24, 440, 48);
 
-      vctx.font = '700 13px "JB Mono", monospace';
-      vctx.fillStyle = '#FFFFFF';
+      vctx.font = '700 12.5px "JB Mono", monospace';
+      vctx.fillStyle = '#4ADE80';
       vctx.textAlign = 'center';
       vctx.textBaseline = 'middle';
-      vctx.fillText('SWEEP CURSOR ACROSS CODE TO REVEAL', W / 2, H / 2);
+      vctx.fillText('HTTP 404 BYPASS // SWEEP CURSOR TO REVEAL', W / 2, H / 2);
       vctx.textAlign = 'left';
       vctx.restore();
     }
@@ -375,11 +375,11 @@ export function initCodeVeilWebGL(
     lastTime = now;
 
     if (energy > 0.004) {
-      const decayAlpha = 1 - Math.pow(0.05, dt / 1500);
+      const decayAlpha = 1 - Math.pow(0.05, dt / 1600);
       tctx.globalCompositeOperation = 'source-over';
       tctx.fillStyle = `rgba(0, 0, 0, ${decayAlpha.toFixed(4)})`;
       tctx.fillRect(0, 0, TRAIL_W, TRAIL_H);
-      energy *= Math.pow(0.05, dt / 1600);
+      energy *= Math.pow(0.05, dt / 1700);
     } else if (energy > 0) {
       energy = 0;
       tctx.globalCompositeOperation = 'source-over';
@@ -424,7 +424,7 @@ export function initCodeVeilWebGL(
     }
 
     if (isStart || prevX === null || prevY === null) {
-      drawBlob(tx, ty, 38);
+      drawBlob(tx, ty, 40);
       prevX = tx;
       prevY = ty;
     } else {
@@ -433,9 +433,9 @@ export function initCodeVeilWebGL(
       const d = Math.hypot(dx, dy);
 
       if (d > 85) {
-        drawBlob(tx, ty, 38);
+        drawBlob(tx, ty, 40);
       } else {
-        const r = 38 + 14 * Math.min(1, d / 18);
+        const r = 40 + 15 * Math.min(1, d / 18);
         const step = Math.max(2, r * 0.24);
         const count = Math.max(1, Math.ceil(d / step));
         for (let i = 1; i <= count; i++) {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DevBgCanvas from './components/DevBgCanvas';
+import HackerIdentityTicker from './components/HackerIdentityTicker';
 import MonsSections from './components/MonsSections';
 import { initCodeVeilWebGL, type CodeVeilController } from './utils/codeVeilWebgl';
 import { buildDevBackgroundDataUrl } from './utils/devBackground';
@@ -10,7 +11,7 @@ import { initUnmaskWebGL, type UnmaskController } from './utils/unmaskWebgl';
 const MODEL_IMAGE_SRC = '/assets/aistudio/image_e6494894.png';
 
 type Tier = 'L' | 'S' | 'P';
-type NavTab = 'studio' | 'animations' | 'motion';
+type NavTab = 'studio' | 'animations' | 'motion' | 'games';
 
 interface SpecState {
   piece: KitPiece;
@@ -20,7 +21,7 @@ interface SpecState {
 
 const SLICE_COUNT = 6;
 const LOADER_STRIPS = 10;
-const MONS_CHARS = ['M', 'O', 'N', 'S'];
+const ERROR_404_CHARS = ['4', '0', '4', ' ', 'E', 'R', 'R', 'O', 'R'];
 
 export default function App() {
   const devBgUrl = useMemo(() => buildDevBackgroundDataUrl(), []);
@@ -46,6 +47,7 @@ export default function App() {
   const tag1Ref = useRef<HTMLButtonElement>(null);
   const tag2Ref = useRef<HTMLButtonElement>(null);
   const bracketsRef = useRef<HTMLDivElement>(null);
+  const bgTickerRef = useRef<HTMLDivElement>(null);
 
   const glCtrlRef = useRef<UnmaskController | null>(null);
   const veilCtrlRef = useRef<CodeVeilController | null>(null);
@@ -53,6 +55,7 @@ export default function App() {
   const scaleRef = useRef({ s: 1, fx: 0, fy: 0, k: 1, tier: 'L' as Tier });
   const reducedMotionRef = useRef(false);
   const isPointerDownRef = useRef(false);
+  const pointerNormRef = useRef({ x: 0.5, y: 0.5, active: false });
 
   // Parallax state
   const parallaxTargetRef = useRef({ x: 0, y: 0 });
@@ -66,6 +69,26 @@ export default function App() {
   const [glReady, setGlReady] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeNav, setActiveNav] = useState<NavTab | null>(null);
+  const [siteTheme, setSiteTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem('mons-site-theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = siteTheme;
+    try {
+      localStorage.setItem('mons-site-theme', siteTheme);
+    } catch {
+      // Ignore storage quota / privacy errors
+    }
+  }, [siteTheme]);
+
+  const toggleSiteTheme = useCallback(() => {
+    setSiteTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   // Intro & loader states
   const [loaderMounted, setLoaderMounted] = useState(true);
@@ -205,7 +228,7 @@ export default function App() {
       const y = window.scrollY;
       setScrollProgress(Math.max(0, Math.min(1, y / maxScroll)));
 
-      const sections: NavTab[] = ['studio', 'animations', 'motion'];
+      const sections: NavTab[] = ['studio', 'animations', 'motion', 'games'];
       let current: NavTab | null = null;
       for (const id of sections) {
         const el = document.getElementById(id);
@@ -224,23 +247,25 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Parallax loop
+  // Amplified background cursor-parallax loop (background shifts boldly while portrait anchors center)
   const applyParallax = useCallback((cx: number, cy: number) => {
     const k = scaleRef.current.k;
     const setTranslate = (el: HTMLElement | SVGElement | null, d: number) => {
       if (!el) return;
-      el.style.translate = `${(-cx * d).toFixed(2)}px ${(-cy * d * 0.7).toFixed(2)}px`;
+      el.style.translate = `${(-cx * d).toFixed(2)}px ${(-cy * d * 0.85).toFixed(2)}px`;
     };
-    setTranslate(chevLRef.current, 24);
-    setTranslate(chevTRRef.current, 24);
-    setTranslate(tagsRef.current, 20);
-    setTranslate(decoRef.current, 18);
-    setTranslate(wmRef.current, 14);
-    setTranslate(g1Ref.current, 9);
-    setTranslate(g2Ref.current, 9);
-    setTranslate(texRef.current, 8 * k);
-    setTranslate(cardRef.current, 7 * k);
-    setTranslate(hintRef.current, 7 * k);
+    setTranslate(texRef.current, 58);
+    setTranslate(chevLRef.current, 64);
+    setTranslate(chevTRRef.current, 64);
+    setTranslate(bgTickerRef.current, 52);
+    setTranslate(decoRef.current, 48);
+    setTranslate(tagsRef.current, 44);
+    setTranslate(wmRef.current, 40);
+    setTranslate(g1Ref.current, 26);
+    setTranslate(g2Ref.current, 26);
+    setTranslate(modelRef.current, -8);
+    setTranslate(cardRef.current, 14 * k);
+    setTranslate(hintRef.current, 12 * k);
   }, []);
 
   const startParallaxLoop = useCallback(() => {
@@ -249,7 +274,7 @@ export default function App() {
     const tick = (now: number) => {
       const dt = Math.min(64, now - parallaxLastTimeRef.current);
       parallaxLastTimeRef.current = now;
-      const alpha = 1 - Math.exp(-dt / 220);
+      const alpha = 1 - Math.exp(-dt / 150);
       const curr = parallaxCurrRef.current;
       const tgt = parallaxTargetRef.current;
 
@@ -306,7 +331,7 @@ export default function App() {
       if (!cancelled) forceDone();
     }, 5000);
 
-    const minDelayPromise = new Promise<void>((r) => addTimer(r, 420));
+    const minDelayPromise = new Promise<void>((r) => addTimer(r, 1050));
     const fontsPromise = Promise.race([
       document.fonts?.ready ?? Promise.resolve(),
       new Promise<void>((r) => addTimer(r, 1500)),
@@ -398,6 +423,7 @@ export default function App() {
           { el: tag1Ref.current, y: 8 },
           { el: tag2Ref.current, y: 8 },
           { el: bracketsRef.current, y: 8 },
+          { el: bgTickerRef.current, y: 10 },
           { el: cardRef.current, y: 14 },
           { el: hintRef.current, y: 14 },
         ];
@@ -528,6 +554,7 @@ export default function App() {
     }
     const { x, y } = clientToFrame(e.clientX, e.clientY);
     const { nx, ny } = clientToNorm(e.clientX, e.clientY);
+    pointerNormRef.current = { x: nx, y: ny, active: true };
 
     if (!reducedMotionRef.current) {
       veilCtrlRef.current?.stampViewport(nx, ny, true);
@@ -549,6 +576,7 @@ export default function App() {
     const vh = window.innerHeight;
     const { x, y } = clientToFrame(e.clientX, e.clientY);
     const { nx, ny } = clientToNorm(e.clientX, e.clientY);
+    pointerNormRef.current = { x: nx, y: ny, active: true };
 
     if (!reducedMotionRef.current) {
       if (e.pointerType === 'mouse' || isPointerDownRef.current) {
@@ -574,6 +602,7 @@ export default function App() {
   const handlePointerUpOrCancel = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse') {
       isPointerDownRef.current = false;
+      pointerNormRef.current.active = false;
       veilCtrlRef.current?.resetTrailPointer();
       glCtrlRef.current?.resetTrailPointer();
       parallaxTargetRef.current = { x: 0, y: 0 };
@@ -583,6 +612,7 @@ export default function App() {
 
   const handlePointerLeave = () => {
     setHoveredPiece(null);
+    pointerNormRef.current.active = false;
     veilCtrlRef.current?.resetTrailPointer();
     glCtrlRef.current?.resetTrailPointer();
     parallaxTargetRef.current = { x: 0, y: 0 };
@@ -596,7 +626,9 @@ export default function App() {
       target.closest('.hud-nav') ||
       target.closest('.tag-btn') ||
       target.closest('.hint-toggle') ||
-      target.closest('.hint-scroll-btn')
+      target.closest('.hint-scroll-btn') ||
+      target.closest('.hacker-ticker') ||
+      target.closest('.hacker-ticker-link')
     ) {
       return;
     }
@@ -650,7 +682,7 @@ export default function App() {
       </a>
 
       <nav ref={navRef} data-tier={tier} className="hud-nav rv" aria-label="Primary navigation">
-        {(['studio', 'animations', 'motion'] as NavTab[]).map((tab) => (
+        {(['studio', 'animations', 'motion', 'games'] as NavTab[]).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -661,9 +693,21 @@ export default function App() {
               scrollToSection(tab);
             }}
           >
-            {tab}
+            {tab === 'games' ? '100 Games' : tab}
           </button>
         ))}
+        <button
+          type="button"
+          className="hud-theme-btn"
+          aria-pressed={siteTheme === 'dark'}
+          aria-label={siteTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleSiteTheme();
+          }}
+        >
+          {siteTheme === 'dark' ? '☀ Light' : '☾ Dark'}
+        </button>
       </nav>
 
       {/* HERO SECTION (100dvh) */}
@@ -681,14 +725,14 @@ export default function App() {
           onPointerLeave={handlePointerLeave}
           onClick={handleStageClick}
         >
-          {/* 5.1 Programming Blueprint Grid & Animated Code Matrix */}
+          {/* 5.1 Programming Blueprint Grid & Cursor-Reactive Hacker Matrix */}
           <div
             ref={texRef}
             className="tex"
             aria-hidden="true"
-            style={{ backgroundImage: `url("${devBgUrl}")`, opacity: 0.85 }}
+            style={{ backgroundImage: `url("${devBgUrl}")`, opacity: 0.88 }}
           />
-          <DevBgCanvas />
+          <DevBgCanvas pointerNormRef={pointerNormRef} siteTheme={siteTheme} />
 
           {/* 1440x900 Design Frame */}
           <div id="frame">
@@ -849,6 +893,13 @@ export default function App() {
                 <div className="tag-bracket tag-bracket-br" style={{ left: 423, top: 473 }} />
               </div>
             </div>
+
+            {/* Background Kinetic Identity Terminal (Akow <-> Instagram @1slomkhanow <-> Telegram @Islomxonow) */}
+            {!hideTags && (
+              <div ref={bgTickerRef} className="hero-bg-identity rv">
+                <HackerIdentityTicker />
+              </div>
+            )}
           </div>
 
           {/* 5.8 Copy Card */}
@@ -871,6 +922,9 @@ export default function App() {
               <br />
               Driven by motion.
             </h1>
+            <div className="hero-identity-dock">
+              <HackerIdentityTicker compact />
+            </div>
           </aside>
 
           {/* FULL-SCREEN LIVE TYPING CODE VEIL (Closed on first open; cursor wipes through it) */}
@@ -909,8 +963,8 @@ export default function App() {
         </div>
       </div>
 
-      {/* SCROLLABLE HTML STUDIO, 100 ANIMATIONS & PHYSICS LAB */}
-      <MonsSections />
+      {/* SCROLLABLE HTML STUDIO, 900 ANIMATIONS, PHYSICS LAB & 100 OFFLINE GAMES */}
+      <MonsSections siteTheme={siteTheme} onToggleSiteTheme={toggleSiteTheme} />
 
       {/* 5.10 Hover Tip */}
       <div
@@ -985,20 +1039,23 @@ export default function App() {
             }}
           >
             <div className="ld-word">
-              {MONS_CHARS.map((ch, idx) => (
+              {ERROR_404_CHARS.map((ch, idx) => (
                 <span
-                  key={ch}
+                  key={`${ch}-${idx}`}
                   className="ld-ch"
                   style={{
-                    animation: `ldFlicker 200ms steps(4) ${40 + idx * 70}ms forwards${
-                      idx === 0 ? ', ldJump 120ms steps(2) 300ms forwards' : ''
+                    animation: `ldFlicker 210ms steps(4) ${40 + idx * 55}ms forwards${
+                      idx === 0 || idx === 4 ? ', ldJump 120ms steps(2) 340ms forwards' : ''
                     }`,
                   }}
                 >
-                  {idx === 0 && <span className="ld-ghost">M</span>}
-                  {ch}
+                  {(idx === 0 || idx === 4) && <span className="ld-ghost">{ch}</span>}
+                  {ch === ' ' ? '\u00A0' : ch}
                 </span>
               ))}
+            </div>
+            <div className="ld-error-sub">
+              HTTP/404 :: OVERRIDING ROUTE → LOADING AKOW SYSTEM...
             </div>
           </div>
 
