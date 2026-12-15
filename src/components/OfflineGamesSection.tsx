@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { buildStandaloneGameHtml } from '../data/offlineGameCode';
 import {
   OFFLINE_GAMES_100,
   type OfflineGameEngine,
@@ -20,6 +21,209 @@ const ENGINE_TABS: { id: 'all' | OfflineGameEngine; label: string }[] = [
 ];
 
 const BEST_STORAGE_KEY = 'mons-offline-best-v1';
+
+/* ── Pixel-Art Bitmaps for Authentic Chrome T-Rex Dino ── */
+const DINO_SPRITES = {
+  idle: [
+    '          ########  ',
+    '         ########## ',
+    '         ## ####### ',
+    '         ########## ',
+    '         ########## ',
+    '         #####      ',
+    '         ########   ',
+    '#       ######      ',
+    '#      ########     ',
+    '##    ###########   ',
+    '###  ########## #   ',
+    '###############     ',
+    '###############     ',
+    ' #############      ',
+    '  ###########       ',
+    '   #########        ',
+    '    ###  ###        ',
+    '    ##    ##        ',
+    '    ##    ##        ',
+    '    ###   ###       ',
+  ],
+  blink: [
+    '          ########  ',
+    '         ########## ',
+    '         ########## ',
+    '         ########## ',
+    '         ########## ',
+    '         #####      ',
+    '         ########   ',
+    '#       ######      ',
+    '#      ########     ',
+    '##    ###########   ',
+    '###  ########## #   ',
+    '###############     ',
+    '###############     ',
+    ' #############      ',
+    '  ###########       ',
+    '   #########        ',
+    '    ###  ###        ',
+    '    ##    ##        ',
+    '    ##    ##        ',
+    '    ###   ###       ',
+  ],
+  run1: [
+    '          ########  ',
+    '         ########## ',
+    '         ## ####### ',
+    '         ########## ',
+    '         ########## ',
+    '         #####      ',
+    '         ########   ',
+    '#       ######      ',
+    '#      ########     ',
+    '##    ###########   ',
+    '###  ########## #   ',
+    '###############     ',
+    '###############     ',
+    ' #############      ',
+    '  ###########       ',
+    '   #########        ',
+    '    ###  ###        ',
+    '    ##    ###       ',
+    '    ###             ',
+    '                    ',
+  ],
+  run2: [
+    '          ########  ',
+    '         ########## ',
+    '         ## ####### ',
+    '         ########## ',
+    '         ########## ',
+    '         #####      ',
+    '         ########   ',
+    '#       ######      ',
+    '#      ########     ',
+    '##    ###########   ',
+    '###  ########## #   ',
+    '###############     ',
+    '###############     ',
+    ' #############      ',
+    '  ###########       ',
+    '   #########        ',
+    '    ###  ###        ',
+    '    ###   ##        ',
+    '          ###       ',
+    '                    ',
+  ],
+  duck1: [
+    '               ########  ',
+    '              ########## ',
+    '              ## ####### ',
+    '#   ########  ########## ',
+    '## ########## ########## ',
+    '######################## ',
+    ' ####################### ',
+    '  ##################     ',
+    '    ############         ',
+    '     ###   ###           ',
+    '     ##     ###          ',
+    '     ###                 ',
+  ],
+  duck2: [
+    '               ########  ',
+    '              ########## ',
+    '              ## ####### ',
+    '#   ########  ########## ',
+    '## ########## ########## ',
+    '######################## ',
+    ' ####################### ',
+    '  ##################     ',
+    '    ############         ',
+    '     ###   ###           ',
+    '     ###    ##           ',
+    '           ###           ',
+  ],
+  crash: [
+    '          ########  ',
+    '         ########## ',
+    '         #  ####### ',
+    '         #  ####### ',
+    '         ########## ',
+    '         #####      ',
+    '         ########   ',
+    '#       ######      ',
+    '#      ########     ',
+    '##    ###########   ',
+    '###  ########## #   ',
+    '###############     ',
+    '###############     ',
+    ' #############      ',
+    '  ###########       ',
+    '   #########        ',
+    '    ###  ###        ',
+    '    ##    ##        ',
+    '    ##    ##        ',
+    '    ###   ###       ',
+  ],
+  pteroUp: [
+    '     ###         ',
+    '    ####         ',
+    '   #####         ',
+    '### #######      ',
+    ' ############    ',
+    '   ############  ',
+    '      #######    ',
+  ],
+  pteroDown: [
+    '###              ',
+    ' ###########     ',
+    '   ############  ',
+    '    #########    ',
+    '    #####        ',
+    '    ####         ',
+    '     ##          ',
+  ],
+};
+
+function drawBitmap(
+  ctx: CanvasRenderingContext2D,
+  grid: string[],
+  x: number,
+  y: number,
+  px: number,
+  color: string
+) {
+  ctx.fillStyle = color;
+  for (let r = 0; r < grid.length; r++) {
+    const row = grid[r];
+    for (let c = 0; c < row.length; c++) {
+      if (row[c] === '#') {
+        ctx.fillRect(Math.round(x + c * px), Math.round(y + r * px), px, px);
+      }
+    }
+  }
+}
+
+function drawPixelCactusCluster(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  groundY: number,
+  h: number,
+  count: number,
+  color: string
+) {
+  ctx.fillStyle = color;
+  for (let i = 0; i < count; i++) {
+    const cx = Math.round(x + i * 16);
+    const ch = Math.max(22, h - (i % 2) * 8);
+    // Main trunk
+    ctx.fillRect(cx + 5, groundY - ch, 6, ch);
+    ctx.fillRect(cx + 6, groundY - ch - 2, 4, 2);
+    // Left arm
+    ctx.fillRect(cx, groundY - ch + 8, 3, 10);
+    ctx.fillRect(cx, groundY - ch + 15, 6, 3);
+    // Right arm
+    ctx.fillRect(cx + 13, groundY - ch + 5, 3, 12);
+    ctx.fillRect(cx + 10, groundY - ch + 14, 6, 3);
+  }
+}
 
 function loadBestScores(): Record<string, number> {
   try {
@@ -110,6 +314,13 @@ function GameGlyph({ engine, accent }: { engine: OfflineGameEngine; accent: stri
   }
 }
 
+interface KeyVisualState {
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  down: boolean;
+}
+
 export default function OfflineGamesSection({
   siteTheme,
 }: {
@@ -117,23 +328,69 @@ export default function OfflineGamesSection({
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
   const [activeGame, setActiveGame] = useState<OfflineGameSpec>(OFFLINE_GAMES_100[0]);
   const [consoleDark, setConsoleDark] = useState<boolean>(siteTheme === 'dark');
+  const [soundOn, setSoundOn] = useState<boolean>(true);
+  const [showCode, setShowCode] = useState<boolean>(true);
+  const [copiedCode, setCopiedCode] = useState<boolean>(false);
+
   const [filterEngine, setFilterEngine] = useState<'all' | OfflineGameEngine>('all');
   const [search, setSearch] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
 
   const [score, setScore] = useState(0);
   const [gameOver, setGameOver] = useState(false);
+  const [dinoWaiting, setDinoWaiting] = useState(true);
   const [paused, setPaused] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
   const [bestScores, setBestScores] = useState<Record<string, number>>(() => loadBestScores());
+  const [pressedKeys, setPressedKeys] = useState<KeyVisualState>({
+    left: false,
+    right: false,
+    up: false,
+    down: false,
+  });
 
   // Sync console theme when user toggles site-wide dark/light
   useEffect(() => {
     setConsoleDark(siteTheme === 'dark');
   }, [siteTheme]);
+
+  const soundOnRef = useRef(soundOn);
+  useEffect(() => {
+    soundOnRef.current = soundOn;
+  }, [soundOn]);
+
+  const playSfx = useCallback((freq: number, dur: number, type: OscillatorType = 'square') => {
+    if (!soundOnRef.current) return;
+    try {
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AC();
+      }
+      const ac = audioCtxRef.current;
+      if (ac.state === 'suspended') {
+        void ac.resume();
+      }
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ac.currentTime);
+      gain.gain.setValueAtTime(0.035, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start();
+      osc.stop(ac.currentTime + dur);
+    } catch {
+      // Ignore blocked Web Audio contexts
+    }
+  }, []);
 
   // Mutable live input refs so canvas runs at smooth 60fps
   const keysRef = useRef({ left: false, right: false, up: false, down: false, fire: false });
@@ -145,23 +402,34 @@ export default function OfflineGamesSection({
     active: false,
   });
 
-  const commitBestScore = useCallback(
-    (gameId: string, nextScore: number) => {
-      setBestScores((prev) => {
-        if ((prev[gameId] ?? 0) >= nextScore) return prev;
-        const updated = { ...prev, [gameId]: nextScore };
-        try {
-          localStorage.setItem(BEST_STORAGE_KEY, JSON.stringify(updated));
-        } catch {
-          // Ignore storage restrictions
-        }
-        return updated;
-      });
+  const setVirtualKey = useCallback(
+    (key: 'left' | 'right' | 'up' | 'down', downState: boolean) => {
+      keysRef.current[key] = downState;
+      if (key === 'up') {
+        keysRef.current.fire = downState;
+        if (downState) actionTapRef.current = true;
+      }
+      setPressedKeys((prev) =>
+        prev[key] === downState ? prev : { ...prev, [key]: downState }
+      );
     },
     []
   );
 
-  // Keyboard listener only when section/canvas focused or user interacts with game controls
+  const commitBestScore = useCallback((gameId: string, nextScore: number) => {
+    setBestScores((prev) => {
+      if ((prev[gameId] ?? 0) >= nextScore) return prev;
+      const updated = { ...prev, [gameId]: nextScore };
+      try {
+        localStorage.setItem(BEST_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // Ignore storage restrictions
+      }
+      return updated;
+    });
+  }, []);
+
+  // Keyboard listener active whenever arcade section is in view
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -170,32 +438,25 @@ export default function OfflineGamesSection({
       const sec = sectionRef.current;
       if (!sec) return;
       const rect = sec.getBoundingClientRect();
-      const inView = rect.top < window.innerHeight * 0.85 && rect.bottom > window.innerHeight * 0.15;
+      const inView = rect.top < window.innerHeight * 0.88 && rect.bottom > window.innerHeight * 0.12;
       if (!inView) return;
 
       const k = e.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
         e.preventDefault();
       }
-      if (k === 'arrowleft' || k === 'a') keysRef.current.left = true;
-      if (k === 'arrowright' || k === 'd') keysRef.current.right = true;
-      if (k === 'arrowup' || k === 'w' || k === ' ') {
-        keysRef.current.up = true;
-        keysRef.current.fire = true;
-        actionTapRef.current = true;
-      }
-      if (k === 'arrowdown' || k === 's') keysRef.current.down = true;
+      if (k === 'arrowleft' || k === 'a') setVirtualKey('left', true);
+      if (k === 'arrowright' || k === 'd') setVirtualKey('right', true);
+      if (k === 'arrowup' || k === 'w' || k === ' ') setVirtualKey('up', true);
+      if (k === 'arrowdown' || k === 's') setVirtualKey('down', true);
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
-      if (k === 'arrowleft' || k === 'a') keysRef.current.left = false;
-      if (k === 'arrowright' || k === 'd') keysRef.current.right = false;
-      if (k === 'arrowup' || k === 'w' || k === ' ') {
-        keysRef.current.up = false;
-        keysRef.current.fire = false;
-      }
-      if (k === 'arrowdown' || k === 's') keysRef.current.down = false;
+      if (k === 'arrowleft' || k === 'a') setVirtualKey('left', false);
+      if (k === 'arrowright' || k === 'd') setVirtualKey('right', false);
+      if (k === 'arrowup' || k === 'w' || k === ' ') setVirtualKey('up', false);
+      if (k === 'arrowdown' || k === 's') setVirtualKey('down', false);
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -204,7 +465,7 @@ export default function OfflineGamesSection({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, []);
+  }, [setVirtualKey]);
 
   // Main 10-Engine Interactive Arcade Loop
   useEffect(() => {
@@ -222,8 +483,15 @@ export default function OfflineGamesSection({
     let over = false;
     let curScore = 0;
     let tickCount = 0;
+    let lastMilestone = 0;
+    let milestoneFlash = 0;
+    let milestoneScore = 0;
     setScore(0);
     setGameOver(false);
+
+    // Classic Chrome Dino starts standing ready until user hits Jump / Space (or starts after Restart > 0)
+    let dinoStarted = activeGame.engine !== 'dino' || resetNonce > 0;
+    setDinoWaiting(!dinoStarted);
 
     const spd = activeGame.speedScale;
     const grav = activeGame.gravityScale;
@@ -231,13 +499,35 @@ export default function OfflineGamesSection({
     const accent = activeGame.accent;
     const sec = activeGame.secondary;
 
-    // Engine-specific state containers
-    // 1. Dino
-    let dinoY = H - 56;
+    // 1. Authentic Chrome Dino State
+    const DINO_GROUND_Y = H - 46;
+    const DINO_HEIGHT = 40; // 20 rows * 2px
+    let dinoY = DINO_GROUND_Y - DINO_HEIGHT;
     let dinoVy = 0;
-    const dinoObs: { x: number; w: number; h: number; flying: boolean }[] = [
-      { x: W + 60, w: 18, h: 34, flying: false },
+    let dinoSpeed = 6.0 * spd;
+    let nextDinoSpawn = 75;
+    const dinoObs: {
+      kind: 'cactus' | 'ptero';
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      count: number;
+    }[] = [];
+    const dinoClouds = [
+      { x: 140, y: 66, spd: 0.14 },
+      { x: 380, y: 44, spd: 0.18 },
+      { x: 610, y: 82, spd: 0.12 },
     ];
+    const dinoPebbles = Array.from({ length: 28 }, (_, i) => ({
+      x: i * 28 + (i % 3) * 7,
+      w: 2 + (i % 5) * 2,
+      yOff: 5 + (i % 3) * 6,
+    }));
+    const nightStars = Array.from({ length: 14 }, (_, i) => ({
+      x: 45 + ((i * 97) % (W - 90)),
+      y: 28 + ((i * 43) % 110),
+    }));
 
     // 2. Surf
     let surfX = W * 0.5;
@@ -313,8 +603,10 @@ export default function OfflineGamesSection({
     ];
 
     const triggerGameOver = () => {
+      if (over) return;
       over = true;
       setGameOver(true);
+      playSfx(165, 0.18, 'sawtooth');
       commitBestScore(activeGame.id, Math.floor(curScore));
     };
 
@@ -328,27 +620,33 @@ export default function OfflineGamesSection({
       raf = requestAnimationFrame(loop);
       if (paused) return;
 
-      const bg = consoleDark ? '#0D0F14' : '#F2F4F7';
-      const ink = consoleDark ? '#F3F4F6' : '#111012';
-      const subtle = consoleDark ? 'rgba(255,255,255,0.08)' : 'rgba(17,16,18,0.08)';
+      // Chrome Dino flips day/night automatically every 700 pts
+      const dinoNightCycle =
+        activeGame.engine === 'dino' && Math.floor(curScore / 700) % 2 === 1;
+      const effectiveDark = dinoNightCycle ? !consoleDark : consoleDark;
+
+      const bg = effectiveDark ? '#12151C' : '#F7F7F7';
+      const ink = effectiveDark ? '#ECEEF2' : '#535353';
+      const subtle = effectiveDark ? 'rgba(255,255,255,0.06)' : 'rgba(17,16,18,0.06)';
 
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle offline grid backdrop
-      ctx.strokeStyle = subtle;
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < W; gx += 36) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, H);
-        ctx.stroke();
-      }
-      for (let gy = 0; gy < H; gy += 36) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(W, gy);
-        ctx.stroke();
+      if (activeGame.engine !== 'dino') {
+        ctx.strokeStyle = subtle;
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < W; gx += 36) {
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, H);
+          ctx.stroke();
+        }
+        for (let gy = 0; gy < H; gy += 36) {
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(W, gy);
+          ctx.stroke();
+        }
       }
 
       if (!over) {
@@ -359,58 +657,150 @@ export default function OfflineGamesSection({
 
         switch (activeGame.engine) {
           case 'dino': {
-            const groundY = H - 34;
-            if (tapped && dinoY >= groundY - 24) {
-              dinoVy = -11.4 * Math.sqrt(grav);
-            }
-            dinoVy += 0.58 * grav;
-            dinoY += dinoVy;
-            if (dinoY > groundY - 24) {
-              dinoY = groundY - 24;
-              dinoVy = 0;
-            }
+            const groundY = DINO_GROUND_Y;
+            const isDown = keys.down;
 
-            if (tickCount % Math.max(48, Math.round(92 / (spd * 0.85))) === 0) {
-              const flying = Math.random() < 0.25 && curScore > 40;
-              dinoObs.push({
-                x: W + 20,
-                w: flying ? 26 : 14 + Math.random() * 14,
-                h: flying ? 18 : 26 + Math.random() * 20,
-                flying,
-              });
+            if (!dinoStarted && (tapped || keys.up)) {
+              dinoStarted = true;
+              setDinoWaiting(false);
+              dinoVy = -11.8 * Math.sqrt(grav);
+              playSfx(560, 0.07);
             }
 
-            ctx.strokeStyle = ink;
-            ctx.beginPath();
-            ctx.moveTo(0, groundY);
-            ctx.lineTo(W, groundY);
-            ctx.stroke();
+            // Night stars + crescent moon
+            if (effectiveDark) {
+              ctx.fillStyle = 'rgba(255,255,255,0.45)';
+              for (const s of nightStars) {
+                if ((tickCount + s.x) % 50 > 8) {
+                  ctx.fillRect(s.x, s.y, 2, 2);
+                }
+              }
+              ctx.fillStyle = 'rgba(255,255,255,0.6)';
+              ctx.beginPath();
+              ctx.arc(W - 96, 56, 12, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = bg;
+              ctx.beginPath();
+              ctx.arc(W - 90, 53, 10, 0, Math.PI * 2);
+              ctx.fill();
+            }
 
-            // Draw T-Rex Sprite
-            ctx.fillStyle = accent;
-            ctx.fillRect(72, dinoY - 12, 24, 34);
-            ctx.fillRect(82, dinoY - 22, 18, 12);
-            ctx.fillStyle = bg;
-            ctx.fillRect(92, dinoY - 19, 3, 3);
+            // Pixel clouds
+            ctx.fillStyle = effectiveDark ? 'rgba(255,255,255,0.16)' : 'rgba(83,83,83,0.22)';
+            for (const c of dinoClouds) {
+              if (dinoStarted) c.x -= dinoSpeed * c.spd;
+              if (c.x < -70) c.x = W + 40;
+              ctx.fillRect(Math.round(c.x), c.y, 46, 8);
+              ctx.fillRect(Math.round(c.x + 8), c.y - 6, 26, 6);
+              ctx.fillRect(Math.round(c.x + 14), c.y - 10, 14, 4);
+            }
+
+            // Desert Horizon Ground & Pebbles
+            ctx.fillStyle = ink;
+            ctx.fillRect(0, groundY, W, 2);
+            for (const pb of dinoPebbles) {
+              if (dinoStarted) pb.x -= dinoSpeed;
+              if (pb.x < -16) pb.x = W + Math.random() * 24;
+              ctx.fillRect(Math.round(pb.x), groundY + pb.yOff, pb.w, 2);
+            }
+
+            if (dinoStarted) {
+              if (tapped && dinoY >= groundY - DINO_HEIGHT - 1 && !isDown) {
+                dinoVy = -11.8 * Math.sqrt(grav);
+                playSfx(560, 0.07);
+              }
+              // Fast fall when pressing Down mid-air
+              const fallAccel = isDown && dinoY < groundY - DINO_HEIGHT ? 1.25 : 0.62;
+              dinoVy += fallAccel * grav;
+              dinoY += dinoVy;
+              if (dinoY > groundY - DINO_HEIGHT) {
+                dinoY = groundY - DINO_HEIGHT;
+                dinoVy = 0;
+              }
+
+              dinoSpeed = Math.min(13.8, 6.0 * spd + curScore * 0.0024);
+
+              nextDinoSpawn--;
+              if (nextDinoSpawn <= 0) {
+                const isPtero = curScore > 160 && Math.random() < 0.28;
+                if (isPtero) {
+                  const altitudes = [groundY - 26, groundY - 54, groundY - 84];
+                  const py = altitudes[Math.floor(Math.random() * altitudes.length)];
+                  dinoObs.push({ kind: 'ptero', x: W + 30, y: py, w: 34, h: 16, count: 1 });
+                } else {
+                  const count = 1 + Math.floor(Math.random() * (curScore > 120 ? 3 : 2));
+                  const h = 28 + Math.floor(Math.random() * 18);
+                  dinoObs.push({
+                    kind: 'cactus',
+                    x: W + 30,
+                    y: groundY - h,
+                    w: count * 15,
+                    h,
+                    count,
+                  });
+                }
+                nextDinoSpawn = Math.max(42, Math.round((88 - dinoSpeed * 2.8) + Math.random() * 34));
+              }
+
+              const milestone = Math.floor(curScore / 100);
+              if (milestone > lastMilestone && milestone > 0) {
+                lastMilestone = milestone;
+                milestoneScore = milestone * 100;
+                milestoneFlash = 36;
+                playSfx(780, 0.09);
+              }
+              addPoints(0.18 * (dinoSpeed / 6.0));
+            }
+
+            const isDucking = dinoStarted && isDown && dinoY >= groundY - DINO_HEIGHT - 1;
+            const dinoBox = isDucking
+              ? { x: 56, y: groundY - 22, w: 46, h: 20 }
+              : { x: 56, y: dinoY + 4, w: 28, h: 34 };
 
             for (let i = dinoObs.length - 1; i >= 0; i--) {
               const ob = dinoObs[i];
-              ob.x -= 5.4 * spd;
-              const oy = ob.flying ? groundY - 56 : groundY - ob.h;
-              ctx.fillStyle = ob.flying ? sec : ink;
-              ctx.fillRect(ob.x, oy, ob.w, ob.h);
+              if (dinoStarted) ob.x -= dinoSpeed;
+              if (ob.kind === 'ptero') {
+                const flap = Math.floor(tickCount / 10) % 2 === 0 ? DINO_SPRITES.pteroUp : DINO_SPRITES.pteroDown;
+                drawBitmap(ctx, flap, ob.x, ob.y, 2, accent);
+              } else {
+                drawPixelCactusCluster(ctx, ob.x, groundY, ob.h, ob.count, ink);
+              }
 
               if (
-                72 < ob.x + ob.w - 3 &&
-                72 + 24 > ob.x + 3 &&
-                dinoY - 16 < oy + ob.h &&
-                dinoY + 22 > oy
+                dinoBox.x < ob.x + ob.w - 4 &&
+                dinoBox.x + dinoBox.w > ob.x + 4 &&
+                dinoBox.y < ob.y + ob.h - 3 &&
+                dinoBox.y + dinoBox.h > ob.y + 3
               ) {
+                drawBitmap(ctx, DINO_SPRITES.crash, 52, dinoY, 2, accent);
                 triggerGameOver();
               }
-              if (ob.x < -40) dinoObs.splice(i, 1);
+              if (ob.x < -75) dinoObs.splice(i, 1);
             }
-            addPoints(0.25 * spd);
+
+            if (!over) {
+              if (!dinoStarted) {
+                const blink = tickCount % 160 > 152;
+                drawBitmap(ctx, blink ? DINO_SPRITES.blink : DINO_SPRITES.idle, 52, dinoY, 2, ink);
+              } else if (isDucking) {
+                const duckFrame = Math.floor(tickCount / 5) % 2 === 0 ? DINO_SPRITES.duck1 : DINO_SPRITES.duck2;
+                drawBitmap(ctx, duckFrame, 52, groundY - 24, 2, ink);
+              } else if (dinoY < groundY - DINO_HEIGHT - 1) {
+                drawBitmap(ctx, DINO_SPRITES.idle, 52, dinoY, 2, ink);
+              } else {
+                const runFrame = Math.floor(tickCount / 5) % 2 === 0 ? DINO_SPRITES.run1 : DINO_SPRITES.run2;
+                drawBitmap(ctx, runFrame, 52, dinoY, 2, ink);
+              }
+            }
+
+            if (!dinoStarted) {
+              ctx.fillStyle = ink;
+              ctx.font = '700 13px "JB Mono", monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText('NO INTERNET · PRESS SPACE / ↑ OR TAP JUMP TO START', W / 2, 118);
+              ctx.textAlign = 'left';
+            }
             break;
           }
 
@@ -431,7 +821,6 @@ export default function OfflineGamesSection({
               });
             }
 
-            // Surf wake
             ctx.strokeStyle = sec;
             ctx.lineWidth = 2;
             ctx.beginPath();
@@ -441,7 +830,6 @@ export default function OfflineGamesSection({
             ctx.lineTo(surfX + 24, 24);
             ctx.stroke();
 
-            // Surfer
             ctx.fillStyle = accent;
             ctx.beginPath();
             ctx.moveTo(surfX, 74);
@@ -479,13 +867,13 @@ export default function OfflineGamesSection({
             if ((keys.fire || tickCount % 14 === 0) && shotCd <= 0) {
               bullets.push({ x: shipX, y: H - 46 });
               shotCd = keys.fire ? 8 : 15;
+              if (keys.fire) playSfx(640, 0.04);
             }
 
             if (tickCount % Math.max(22, Math.round(46 / dens)) === 0) {
               foes.push({ x: 30 + Math.random() * (W - 60), y: -16, hp: 1 });
             }
 
-            // Ship
             ctx.fillStyle = accent;
             ctx.beginPath();
             ctx.moveTo(shipX, H - 46);
@@ -510,9 +898,7 @@ export default function OfflineGamesSection({
               ctx.fillRect(f.x - 6, f.y - 4, 4, 4);
               ctx.fillRect(f.x + 2, f.y - 4, 4, 4);
 
-              if (f.y > H - 26 && Math.abs(f.x - shipX) < 24) {
-                triggerGameOver();
-              } else if (f.y > H + 10) {
+              if ((f.y > H - 26 && Math.abs(f.x - shipX) < 24) || f.y > H + 10) {
                 triggerGameOver();
               }
 
@@ -529,7 +915,10 @@ export default function OfflineGamesSection({
           }
 
           case 'flappy': {
-            if (tapped) birdVy = -6.8 * Math.sqrt(grav);
+            if (tapped) {
+              birdVy = -6.8 * Math.sqrt(grav);
+              playSfx(520, 0.06);
+            }
             birdVy += 0.36 * grav;
             birdY += birdVy;
             if (birdY > H - 14 || birdY < 10) triggerGameOver();
@@ -584,6 +973,7 @@ export default function OfflineGamesSection({
                 snake.unshift(nh);
                 if (nh.x === food.x && nh.y === food.y) {
                   addPoints(15);
+                  playSfx(700, 0.06);
                   food = {
                     x: Math.floor(Math.random() * cols),
                     y: Math.floor(Math.random() * rows),
@@ -619,6 +1009,7 @@ export default function OfflineGamesSection({
               ballVy = -Math.abs(ballVy);
               const offset = (ballX - (padX + 48)) / 48;
               ballVx = offset * 5.5 * spd;
+              playSfx(440, 0.04);
             }
             if (ballY > H + 12) triggerGameOver();
 
@@ -632,6 +1023,7 @@ export default function OfflineGamesSection({
                 b.alive = false;
                 ballVy *= -1;
                 addPoints(10);
+                playSfx(620, 0.04);
               }
             }
             if (aliveCount === 0) bricks = makeBricks();
@@ -677,6 +1069,7 @@ export default function OfflineGamesSection({
               if (Math.hypot(m.x - dodgeX, m.y - (H - 22)) < m.r + 14) {
                 if (m.bonus) {
                   addPoints(25);
+                  playSfx(740, 0.06);
                   meteors.splice(i, 1);
                   continue;
                 } else {
@@ -707,6 +1100,7 @@ export default function OfflineGamesSection({
             if (pBallX < 34 && pBallY > pongPadY && pBallY < pongPadY + 68) {
               pBallVx = Math.abs(pBallVx) * 1.03;
               addPoints(10);
+              playSfx(520, 0.04);
             }
             if (pBallX > W - 34 && pBallY > botPadY && pBallY < botPadY + 68) {
               pBallVx = -Math.abs(pBallVx);
@@ -747,6 +1141,7 @@ export default function OfflineGamesSection({
                 if (jmpX > pl.x - 10 && jmpX < pl.x + pl.w + 10 && jmpY > pl.y - 10 && jmpY < pl.y + 8) {
                   jmpVy = -9.6 * Math.sqrt(grav);
                   addPoints(10);
+                  playSfx(500, 0.04);
                 }
               }
             }
@@ -791,6 +1186,7 @@ export default function OfflineGamesSection({
               t.life -= spd;
               if (hit && Math.hypot(hit.x - t.x, hit.y - t.y) <= t.r + 12) {
                 addPoints(25);
+                playSfx(680, 0.05);
                 targets.splice(i, 1);
                 continue;
               }
@@ -817,16 +1213,49 @@ export default function OfflineGamesSection({
         }
       }
 
-      // HUD overlay inside canvas
+      // Authentic Chrome HI Score + Error Label HUD inside canvas
+      const bestVal = Math.max(Math.floor(curScore), bestScores[activeGame.id] ?? 0);
+      const displayNum = milestoneFlash > 0 ? milestoneScore : Math.floor(curScore);
+      if (milestoneFlash > 0) milestoneFlash--;
+
       ctx.fillStyle = ink;
       ctx.font = '700 11px "JB Mono", monospace';
-      ctx.fillText(`${activeGame.errorCode} // ${activeGame.title}`, 14, 20);
-      ctx.fillText(`SCORE ${Math.floor(curScore)}`, W - 110, 20);
+      ctx.fillText(`${activeGame.errorCode} // ${activeGame.title}`, 14, 22);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = effectiveDark ? 'rgba(255,255,255,0.55)' : 'rgba(83,83,83,0.65)';
+      ctx.fillText(`HI ${String(bestVal).padStart(5, '0')}`, W - 78, 22);
+      ctx.fillStyle = milestoneFlash > 0 && milestoneFlash % 8 < 4 ? accent : ink;
+      ctx.fillText(String(displayNum).padStart(5, '0'), W - 14, 22);
+      ctx.textAlign = 'left';
     };
 
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [activeGame, consoleDark, paused, resetNonce, commitBestScore]);
+  }, [activeGame, consoleDark, paused, resetNonce, commitBestScore, playSfx]);
+
+  const standaloneHtml = useMemo(() => buildStandaloneGameHtml(activeGame), [activeGame]);
+  const codeLineCount = useMemo(() => standaloneHtml.split('\n').length, [standaloneHtml]);
+
+  const copyGameCode = async () => {
+    try {
+      await navigator.clipboard.writeText(standaloneHtml);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 1800);
+    } catch {
+      // Fallback ignored if clipboard blocked
+    }
+  };
+
+  const downloadGameHtml = () => {
+    const blob = new Blob([standaloneHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${activeGame.id.toLowerCase()}-${activeGame.engine}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const filteredGames = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -858,7 +1287,7 @@ export default function OfflineGamesSection({
     <section
       id="games"
       ref={sectionRef}
-      className={`border-t px-6 md:px-12 lg:px-16 py-20 lg:py-24 transition-colors ${
+      className={`border-t px-4 sm:px-6 md:px-12 lg:px-16 py-16 lg:py-24 transition-colors ${
         isSiteDark
           ? 'bg-[#0F1116] text-[#F3F4F6] border-white/12'
           : 'bg-[#E6E8EA] text-[#111012] border-[#111012]/12'
@@ -876,19 +1305,33 @@ export default function OfflineGamesSection({
             </div>
             <h2
               className="font-['Sora',sans-serif] font-semibold tracking-[-0.025em] leading-[1.08] m-0"
-              style={{ fontSize: 'clamp(1.85rem, 3.2vw, 2.8rem)', textWrap: 'balance' }}
+              style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.8rem)', textWrap: 'balance' }}
             >
-              Chrome Dino, Edge Surf & 98 offline arcade games.
+              Authentic Chrome Dino, Edge Surf & 98 offline arcade games.
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={() => setSoundOn((s) => !s)}
+              className="px-3.5 py-2.5 bg-[#1B1C1F] hover:bg-[#E0313F] text-white border border-white/15 font-['JB_Mono',monospace] text-[11px] font-bold uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            >
+              {soundOn ? 'SFX: ON' : 'SFX: OFF'}
+            </button>
+            <button
+              type="button"
               onClick={() => setConsoleDark((d) => !d)}
-              className="px-3.5 py-2 bg-[#1B1C1F] hover:bg-[#E0313F] text-white border border-white/15 font-['JB_Mono',monospace] text-[11px] font-bold uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3.5 py-2.5 bg-[#1B1C1F] hover:bg-[#E0313F] text-white border border-white/15 font-['JB_Mono',monospace] text-[11px] font-bold uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               {consoleDark ? '☀ Light Console' : '☾ Dark Console'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCode((c) => !c)}
+              className="px-3.5 py-2.5 bg-[#1B1C1F] hover:bg-[#E0313F] text-white border border-white/15 font-['JB_Mono',monospace] text-[11px] font-bold uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            >
+              {showCode ? '</> Hide Code' : '</> Show Code'}
             </button>
             <button
               type="button"
@@ -896,7 +1339,7 @@ export default function OfflineGamesSection({
                 const idx = OFFLINE_GAMES_100.findIndex((g) => g.id === activeGame.id);
                 selectGame(OFFLINE_GAMES_100[(idx + 1) % OFFLINE_GAMES_100.length]);
               }}
-              className="px-3.5 py-2 bg-[#E0313F] hover:bg-[#c82633] text-white border-0 font-['JB_Mono',monospace] text-[11px] font-bold uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3.5 py-2.5 bg-[#E0313F] hover:bg-[#c82633] text-white border-0 font-['JB_Mono',monospace] text-[11px] font-bold uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               Next Game →
             </button>
@@ -922,7 +1365,9 @@ export default function OfflineGamesSection({
                 {activeGame.title}
               </span>
               <span className="font-['JB_Mono',monospace] text-[11px] opacity-70">
-                {activeGame.controlsHint}
+                {activeGame.engine === 'dino'
+                  ? 'SPACE / ↑ Jump · ↓ Duck'
+                  : activeGame.controlsHint}
               </span>
             </div>
 
@@ -934,24 +1379,26 @@ export default function OfflineGamesSection({
               <button
                 type="button"
                 onClick={() => setPaused((p) => !p)}
-                className="px-2.5 py-1 bg-[#1B1C1F] text-white border-0 text-[10px] uppercase cursor-pointer whitespace-nowrap"
+                className="px-3 py-1.5 bg-[#1B1C1F] text-white border-0 text-[10px] uppercase cursor-pointer whitespace-nowrap"
               >
                 {paused ? 'Resume' : 'Pause'}
               </button>
               <button
                 type="button"
                 onClick={() => setResetNonce((n) => n + 1)}
-                className="px-2.5 py-1 bg-[#E0313F] text-white border-0 text-[10px] uppercase cursor-pointer whitespace-nowrap"
+                className="px-3 py-1.5 bg-[#E0313F] text-white border-0 text-[10px] uppercase cursor-pointer whitespace-nowrap"
               >
                 Restart
               </button>
             </div>
           </div>
 
+          {/* Responsive Arcade Viewport */}
           <div className="relative flex justify-center bg-black/5">
             <canvas
               ref={canvasRef}
-              className="w-full max-w-[920px] aspect-[9/4] block cursor-crosshair touch-none"
+              style={{ imageRendering: 'pixelated' }}
+              className="w-full max-w-[920px] min-h-[205px] aspect-[16/9] sm:aspect-[9/4] block cursor-crosshair touch-none select-none"
               onPointerMove={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 pointerNormRef.current = {
@@ -974,17 +1421,17 @@ export default function OfflineGamesSection({
             />
 
             {gameOver && (
-              <div className="absolute inset-0 bg-black/72 flex flex-col items-center justify-center gap-3 p-4 text-white">
+              <div className="absolute inset-0 bg-black/74 flex flex-col items-center justify-center gap-3 p-4 text-white text-center">
                 <div className="font-['JB_Mono',monospace] text-xs tracking-[0.16em] text-[#FF8A93] uppercase">
                   {activeGame.errorCode} · GAME OVER
                 </div>
-                <div className="font-['Sora',sans-serif] text-2xl font-bold">
+                <div className="font-['Sora',sans-serif] text-xl sm:text-2xl font-bold">
                   Score: {score} · Best: {Math.max(score, bestScores[activeGame.id] ?? 0)}
                 </div>
                 <button
                   type="button"
                   onClick={() => setResetNonce((n) => n + 1)}
-                  className="px-5 py-2.5 bg-[#E0313F] hover:bg-[#c82633] text-white border-0 font-['JB_Mono',monospace] text-xs font-bold uppercase cursor-pointer"
+                  className="min-h-[44px] px-6 py-2.5 bg-[#E0313F] hover:bg-[#c82633] text-white border-0 font-['JB_Mono',monospace] text-xs font-bold uppercase cursor-pointer"
                 >
                   Play Again
                 </button>
@@ -992,79 +1439,167 @@ export default function OfflineGamesSection({
             )}
           </div>
 
-          {/* Click / Touch Arcade Controls */}
+          {/* Live Keycaps + Ergonomic Mobile Touch Pad */}
           <div
-            className={`px-4 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 ${
-              consoleDark ? 'border-white/10' : 'border-[#111012]/10'
+            className={`px-3 sm:px-4 py-3 border-t flex flex-col md:flex-row md:items-center justify-between gap-3 ${
+              consoleDark ? 'border-white/10 bg-black/15' : 'border-[#111012]/10 bg-black/[0.02]'
             }`}
           >
-            <span className="font-['JB_Mono',monospace] text-[10px] uppercase opacity-75">
-              On-screen & Keyboard (WASD / Arrows / Space)
-            </span>
-            <div className="flex items-center gap-1.5 font-['JB_Mono',monospace] text-[10px] font-bold">
+            {/* Live Pressed Key Visualizers */}
+            <div className="flex flex-wrap items-center gap-2 font-['JB_Mono',monospace] text-[10.5px]">
+              <span className="uppercase opacity-70 mr-1">Active Keys:</span>
+              <span
+                className={`px-2 py-1 border font-bold transition-transform ${
+                  pressedKeys.up
+                    ? 'bg-[#E0313F] text-white border-[#E0313F] translate-y-[1px]'
+                    : 'border-current/25 opacity-75'
+                }`}
+              >
+                SPACE / ↑ JUMP
+              </span>
+              <span
+                className={`px-2 py-1 border font-bold transition-transform ${
+                  pressedKeys.down
+                    ? 'bg-[#E0313F] text-white border-[#E0313F] translate-y-[1px]'
+                    : 'border-current/25 opacity-75'
+                }`}
+              >
+                ↓ / S DUCK
+              </span>
+              <span
+                className={`px-2 py-1 border font-bold transition-transform ${
+                  pressedKeys.left
+                    ? 'bg-[#E0313F] text-white border-[#E0313F] translate-y-[1px]'
+                    : 'border-current/25 opacity-75'
+                }`}
+              >
+                ← / A
+              </span>
+              <span
+                className={`px-2 py-1 border font-bold transition-transform ${
+                  pressedKeys.right
+                    ? 'bg-[#E0313F] text-white border-[#E0313F] translate-y-[1px]'
+                    : 'border-current/25 opacity-75'
+                }`}
+              >
+                → / D
+              </span>
+              {dinoWaiting && activeGame.engine === 'dino' && (
+                <span className="text-[#E0313F] font-bold">· Ready to Run</span>
+              )}
+            </div>
+
+            {/* Mobile & Touch Gamepad (>= 48px Ergonomic Targets) */}
+            <div className="grid grid-cols-4 sm:flex sm:items-center gap-2 font-['JB_Mono',monospace] text-[11px] font-bold">
               <button
                 type="button"
-                onPointerDown={() => {
-                  keysRef.current.left = true;
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setVirtualKey('left', true);
                 }}
-                onPointerUp={() => {
-                  keysRef.current.left = false;
-                }}
-                onPointerLeave={() => {
-                  keysRef.current.left = false;
-                }}
-                className="px-3 py-1.5 bg-[#1B1C1F] text-white border-0 cursor-pointer select-none"
+                onPointerUp={() => setVirtualKey('left', false)}
+                onPointerCancel={() => setVirtualKey('left', false)}
+                onPointerLeave={() => setVirtualKey('left', false)}
+                className={`min-h-[48px] px-3 py-2 border cursor-pointer select-none touch-none transition-colors whitespace-nowrap ${
+                  pressedKeys.left
+                    ? 'bg-[#E0313F] text-white border-[#E0313F]'
+                    : 'bg-[#1B1C1F] text-white border-white/15'
+                }`}
               >
                 ← LEFT
               </button>
               <button
                 type="button"
-                onPointerDown={() => {
-                  keysRef.current.up = true;
-                  actionTapRef.current = true;
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setVirtualKey('down', true);
                 }}
-                onPointerUp={() => {
-                  keysRef.current.up = false;
-                }}
-                onPointerLeave={() => {
-                  keysRef.current.up = false;
-                }}
-                className="px-3 py-1.5 bg-[#E0313F] text-white border-0 cursor-pointer select-none"
+                onPointerUp={() => setVirtualKey('down', false)}
+                onPointerCancel={() => setVirtualKey('down', false)}
+                onPointerLeave={() => setVirtualKey('down', false)}
+                className={`min-h-[48px] px-3 py-2 border cursor-pointer select-none touch-none transition-colors whitespace-nowrap ${
+                  pressedKeys.down
+                    ? 'bg-[#E0313F] text-white border-[#E0313F]'
+                    : 'bg-[#1B1C1F] text-white border-white/15'
+                }`}
               >
-                ↑ JUMP / ACTION
+                ↓ DUCK
               </button>
               <button
                 type="button"
-                onPointerDown={() => {
-                  keysRef.current.down = true;
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setVirtualKey('right', true);
                 }}
-                onPointerUp={() => {
-                  keysRef.current.down = false;
-                }}
-                onPointerLeave={() => {
-                  keysRef.current.down = false;
-                }}
-                className="px-3 py-1.5 bg-[#1B1C1F] text-white border-0 cursor-pointer select-none"
-              >
-                ↓ DOWN
-              </button>
-              <button
-                type="button"
-                onPointerDown={() => {
-                  keysRef.current.right = true;
-                }}
-                onPointerUp={() => {
-                  keysRef.current.right = false;
-                }}
-                onPointerLeave={() => {
-                  keysRef.current.right = false;
-                }}
-                className="px-3 py-1.5 bg-[#1B1C1F] text-white border-0 cursor-pointer select-none"
+                onPointerUp={() => setVirtualKey('right', false)}
+                onPointerCancel={() => setVirtualKey('right', false)}
+                onPointerLeave={() => setVirtualKey('right', false)}
+                className={`min-h-[48px] px-3 py-2 border cursor-pointer select-none touch-none transition-colors whitespace-nowrap ${
+                  pressedKeys.right
+                    ? 'bg-[#E0313F] text-white border-[#E0313F]'
+                    : 'bg-[#1B1C1F] text-white border-white/15'
+                }`}
               >
                 RIGHT →
               </button>
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setVirtualKey('up', true);
+                  if (gameOver) setResetNonce((n) => n + 1);
+                }}
+                onPointerUp={() => setVirtualKey('up', false)}
+                onPointerCancel={() => setVirtualKey('up', false)}
+                onPointerLeave={() => setVirtualKey('up', false)}
+                className={`min-h-[48px] px-4 py-2 border-0 cursor-pointer select-none touch-none transition-transform whitespace-nowrap ${
+                  pressedKeys.up
+                    ? 'bg-[#b71d29] text-white scale-[0.98]'
+                    : 'bg-[#E0313F] text-white'
+                }`}
+              >
+                ↑ JUMP
+              </button>
             </div>
           </div>
+
+          {/* Complete Copyable & Downloadable Standalone HTML/JS Source Code */}
+          {showCode && (
+            <div
+              className={`border-t ${
+                consoleDark ? 'border-white/10 bg-[#0D0F14]' : 'border-[#111012]/12 bg-[#14161D] text-[#E6E8EA]'
+              }`}
+            >
+              <div className="px-4 py-2.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-[#E6E8EA]">
+                <div className="font-['JB_Mono',monospace] text-[11px] flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-[#FF8A93]">
+                    {activeGame.id} · Complete Standalone HTML + CSS + JS
+                  </span>
+                  <span className="opacity-65">({codeLineCount} lines · Offline ready)</span>
+                </div>
+                <div className="flex items-center gap-2 font-['JB_Mono',monospace] text-[10.5px] font-bold">
+                  <button
+                    type="button"
+                    onClick={copyGameCode}
+                    className="px-3 py-1.5 bg-[#E0313F] hover:bg-[#c82633] text-white border-0 uppercase cursor-pointer whitespace-nowrap"
+                  >
+                    {copiedCode ? '✓ Copied HTML' : 'Copy Code'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadGameHtml}
+                    className="px-3 py-1.5 bg-[#242834] hover:bg-white hover:text-[#111012] text-white border border-white/15 uppercase cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    Download .html
+                  </button>
+                </div>
+              </div>
+
+              <pre className="m-0 p-4 overflow-auto max-h-[300px] text-[11.5px] leading-relaxed font-['JB_Mono',monospace] text-[#CBD5E1] select-text">
+                <code>{standaloneHtml}</code>
+              </pre>
+            </div>
+          )}
         </div>
 
         {/* 100 Games Filter Bar */}
@@ -1148,7 +1683,7 @@ export default function OfflineGamesSection({
                   <button
                     type="button"
                     onClick={() => selectGame(game)}
-                    className={`px-3 py-1 border-0 font-['JB_Mono',monospace] text-[10px] font-bold uppercase cursor-pointer transition-colors whitespace-nowrap ${
+                    className={`min-h-[36px] px-3 py-1 border-0 font-['JB_Mono',monospace] text-[10px] font-bold uppercase cursor-pointer transition-colors whitespace-nowrap ${
                       isActive
                         ? 'bg-[#E0313F] text-white'
                         : 'bg-[#1B1C1F] hover:bg-[#E0313F] text-white'
