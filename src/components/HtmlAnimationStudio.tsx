@@ -7,6 +7,21 @@ import {
   type AnimNode,
   type HtmlAnimationItem,
 } from '../data/htmlAnimations';
+import { buildProCodePackage } from '../utils/proCodeFormatter';
+import { INTERACTIVE_EVENTS_CSS } from '../utils/interactiveEvents';
+import InteractiveStageWrapper from './InteractiveStageWrapper';
+
+function getStudioProCode(item: HtmlAnimationItem, darkStage: boolean) {
+  return buildProCodePackage({
+    id: `#${item.id}`,
+    cls: `a${item.id}`,
+    title: item.title,
+    category: item.category,
+    rawHtml: item.html,
+    rawCss: item.css,
+    darkStage,
+  });
+}
 
 function SafeAnimTree({ node }: { node: AnimNode }) {
   const Tag = node.tag;
@@ -260,6 +275,12 @@ function getChapterCardChrome(category: AnimCategory, isSelected: boolean, isDar
   }
 }
 
+const INITIAL_STUDIO_ITEM = HTML_ANIMATIONS[0];
+const INITIAL_STUDIO_PKG = getStudioProCode(
+  INITIAL_STUDIO_ITEM,
+  Boolean(INITIAL_STUDIO_ITEM.darkStage)
+);
+
 export default function HtmlAnimationStudio({
   siteTheme = 'light',
 }: {
@@ -269,11 +290,11 @@ export default function HtmlAnimationStudio({
   const typeTimerRef = useRef<number>(0);
   const isSiteDark = siteTheme === 'dark';
 
-  const [selectedItem, setSelectedItem] = useState<HtmlAnimationItem>(HTML_ANIMATIONS[0]);
-  const [editHtml, setEditHtml] = useState(HTML_ANIMATIONS[0].html);
-  const [editCss, setEditCss] = useState(HTML_ANIMATIONS[0].css);
+  const [selectedItem, setSelectedItem] = useState<HtmlAnimationItem>(INITIAL_STUDIO_ITEM);
+  const [editHtml, setEditHtml] = useState(INITIAL_STUDIO_PKG.proHtml);
+  const [editCss, setEditCss] = useState(INITIAL_STUDIO_PKG.proCss);
   const [previewDark, setPreviewDark] = useState<boolean>(
-    siteTheme === 'dark' || Boolean(HTML_ANIMATIONS[0].darkStage)
+    siteTheme === 'dark' || Boolean(INITIAL_STUDIO_ITEM.darkStage)
   );
   const [codeTab, setCodeTab] = useState<'split' | 'full'>('split');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -304,6 +325,10 @@ export default function HtmlAnimationStudio({
     () => buildStandaloneHtmlDoc(editHtml, editCss, previewDark),
     [editHtml, editCss, previewDark]
   );
+
+  const editHtmlLines = useMemo(() => editHtml.split('\n').length, [editHtml]);
+  const editCssLines = useMemo(() => editCss.split('\n').length, [editCss]);
+  const fullDocLines = useMemo(() => fullDoc.split('\n').length, [fullDoc]);
 
   const filteredList = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -360,7 +385,7 @@ export default function HtmlAnimationStudio({
   // Inject CSS rules strictly for mounted items + active studio item for 60fps scalability across 900 items
   const activeScopedCss = useMemo(() => {
     const seen = new Set<string>();
-    const chunks: string[] = [STUDIO_CODE_ANIM_CSS];
+    const chunks: string[] = [STUDIO_CODE_ANIM_CSS, INTERACTIVE_EVENTS_CSS];
 
     seen.add(selectedItem.id);
     chunks.push(selectedItem.css);
@@ -378,15 +403,17 @@ export default function HtmlAnimationStudio({
 
   const loadIntoWorkbench = (item: HtmlAnimationItem, scrollToStudio = true, animate = false) => {
     stopTypePlayback();
+    const dark = Boolean(item.darkStage);
+    const pkg = getStudioProCode(item, dark);
     setSelectedItem(item);
-    setPreviewDark(Boolean(item.darkStage));
+    setPreviewDark(dark);
     if (scrollToStudio) {
       studioRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setEditHtml(item.html);
-      setEditCss(item.css);
+      setEditHtml(pkg.proHtml);
+      setEditCss(pkg.proCss);
       return;
     }
 
@@ -397,16 +424,16 @@ export default function HtmlAnimationStudio({
     setEditCss('');
 
     typeTimerRef.current = window.setInterval(() => {
-      if (hIdx < item.html.length) {
-        hIdx = Math.min(item.html.length, hIdx + 4);
-        setEditHtml(item.html.slice(0, hIdx));
-      } else if (cIdx < item.css.length) {
-        cIdx = Math.min(item.css.length, cIdx + 14);
-        setEditCss(item.css.slice(0, cIdx));
+      if (hIdx < pkg.proHtml.length) {
+        hIdx = Math.min(pkg.proHtml.length, hIdx + 18);
+        setEditHtml(pkg.proHtml.slice(0, hIdx));
+      } else if (cIdx < pkg.proCss.length) {
+        cIdx = Math.min(pkg.proCss.length, cIdx + 64);
+        setEditCss(pkg.proCss.slice(0, cIdx));
       } else {
         stopTypePlayback();
       }
-    }, 18);
+    }, 16);
   };
 
   const stepWorkbench = (delta: number) => {
@@ -448,6 +475,7 @@ export default function HtmlAnimationStudio({
     const spanCls = getCardSpanClass(item.layout, density);
     const heightCls = getStageHeightClass(item.layout, density);
     const chromeCls = getChapterCardChrome(item.category, isSelected, isDarkBand);
+    const cardProPkg = showingCode ? getStudioProCode(item, Boolean(item.darkStage)) : null;
 
     const stageBg = item.darkStage
       ? 'bg-[#0F1014] text-white'
@@ -487,20 +515,33 @@ export default function HtmlAnimationStudio({
           </span>
         </div>
 
-        {/* Interactive Live Preview Stage OR Full Code View */}
-        {showingCode ? (
+        {/* Interactive Live Preview Stage OR Full Pro 150+ Line Code View */}
+        {showingCode && cardProPkg ? (
           <div
             className={`code-drawer ${heightCls} overflow-auto p-3 bg-[#141518] text-[#CBD7D7] font-['JB_Mono',monospace] text-[10px] leading-relaxed`}
           >
+            <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-white/10">
+              <span className="text-[#4ADE80] font-bold">
+                PRO CODE · {cardProPkg.cssLines}L CSS
+              </span>
+              <span className="text-white/60">{cardProPkg.totalLines}L TOTAL</span>
+            </div>
             <div className="text-[#4ADE80] font-bold mb-1">HTML:</div>
-            <pre className="m-0 mb-2 whitespace-pre-wrap break-all text-[#E9EAEC]">{item.html}</pre>
-            <div className="text-[#E0313F] font-bold mb-1">CSS:</div>
-            <pre className="m-0 whitespace-pre-wrap break-all">{item.css}</pre>
+            <pre className="m-0 mb-2 whitespace-pre-wrap break-all text-[#E9EAEC]">
+              {cardProPkg.proHtml}
+            </pre>
+            <div className="text-[#E0313F] font-bold mb-1">CSS ({cardProPkg.cssLines} lines):</div>
+            <pre className="m-0 whitespace-pre-wrap break-all">{cardProPkg.proCss}</pre>
           </div>
         ) : (
-          <div className={`${heightCls} px-4 flex items-center justify-center overflow-hidden ${stageBg}`}>
+          <InteractiveStageWrapper
+            index={item.num}
+            seed={item.id}
+            darkStage={Boolean(item.darkStage)}
+            className={`${heightCls} px-4 pt-4 pb-9 flex items-center justify-center overflow-hidden ${stageBg}`}
+          >
             <SafeAnimTree node={item.node} />
-          </div>
+          </InteractiveStageWrapper>
         )}
 
         {/* Live Animated Code Strip directly on every card */}
@@ -545,12 +586,12 @@ export default function HtmlAnimationStudio({
                   : 'border-[#111012]/20 text-[#111012] hover:border-[#111012]'
               }`}
             >
-              {showingCode ? 'Preview' : 'Full Code'}
+              {showingCode ? 'Preview' : '150+L'}
             </button>
             <button
               type="button"
               onClick={() =>
-                copyText(buildStandaloneHtmlDoc(item.html, item.css, Boolean(item.darkStage)), item.id)
+                copyText(getStudioProCode(item, Boolean(item.darkStage)).fullStandaloneHtml, item.id)
               }
               className={`py-1.5 px-2.5 bg-transparent border font-['JB_Mono',monospace] text-[10px] font-bold uppercase cursor-pointer whitespace-nowrap transition-colors ${
                 isDarkBand
@@ -605,7 +646,7 @@ export default function HtmlAnimationStudio({
             <button
               type="button"
               onClick={() => stepWorkbench(-1)}
-              className="px-3.5 py-2 bg-[#F0F2F4] hover:bg-[#1B1C1F] hover:text-white border border-[#111012]/15 font-['JB_Mono',monospace] text-xs font-bold uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3.5 py-2 bg-[#F0F2F4] text-[#111012] hover:bg-[#1B1C1F] hover:text-white border border-[#111012]/15 font-['JB_Mono',monospace] text-xs font-bold uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               Prev
             </button>
@@ -615,7 +656,7 @@ export default function HtmlAnimationStudio({
             <button
               type="button"
               onClick={() => stepWorkbench(1)}
-              className="px-3.5 py-2 bg-[#F0F2F4] hover:bg-[#1B1C1F] hover:text-white border border-[#111012]/15 font-['JB_Mono',monospace] text-xs font-bold uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3.5 py-2 bg-[#F0F2F4] text-[#111012] hover:bg-[#1B1C1F] hover:text-white border border-[#111012]/15 font-['JB_Mono',monospace] text-xs font-bold uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               Next
             </button>
@@ -651,25 +692,25 @@ export default function HtmlAnimationStudio({
                 <button
                   type="button"
                   onClick={() => loadIntoWorkbench(selectedItem, false, false)}
-                  className="px-2.5 py-1 bg-transparent border border-[#111012]/25 hover:border-[#E0313F] hover:text-[#E0313F] font-['JB_Mono',monospace] text-[10px] font-bold uppercase cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-2.5 py-1 bg-transparent border border-[#111012]/25 text-[#111012] hover:border-[#E0313F] hover:text-[#E0313F] font-['JB_Mono',monospace] text-[10px] font-bold uppercase cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Reset
                 </button>
               </div>
             </div>
 
-            <div className="relative flex-1 min-h-[290px]">
+            <div className="relative flex-1 min-h-[300px]">
               <iframe
                 title={`Live HTML preview for ${selectedItem.title}`}
-                sandbox=""
+                sandbox="allow-scripts"
                 srcDoc={fullDoc}
-                className="w-full h-full min-h-[290px] border-0 block"
+                className="w-full h-full min-h-[300px] border-0 block"
               />
             </div>
 
             <div className="px-4 py-2.5 border-t border-[#111012]/10 flex items-center justify-between gap-3 bg-[#E6E8EA]/70">
-              <span className="font-['JB_Mono',monospace] text-[11px] text-[#4D4A4E]">
-                Exact sandboxed HTML + CSS render
+              <span className="font-['JB_Mono',monospace] text-[11px] text-[#4D4A4E] tabular-nums">
+                Pro Sandbox · {editCssLines}L CSS · {fullDocLines}L Doc
               </span>
               <button
                 type="button"
@@ -705,7 +746,7 @@ export default function HtmlAnimationStudio({
                       : 'bg-white/8 text-[#CBD7D7] hover:text-white'
                   }`}
                 >
-                  Complete .html Output
+                  Complete .html ({fullDocLines}L)
                 </button>
               </div>
 
@@ -731,7 +772,7 @@ export default function HtmlAnimationStudio({
               <div className="grid grid-cols-1 md:grid-cols-2 flex-1 divide-y md:divide-y-0 md:divide-x divide-white/10">
                 <div className="flex flex-col">
                   <div className="px-4 py-1.5 bg-[#141518] border-b border-white/8 font-['JB_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.1em] text-[#4ADE80]">
-                    HTML Markup
+                    HTML Markup ({editHtmlLines} lines)
                   </div>
                   <textarea
                     value={editHtml}
@@ -741,12 +782,12 @@ export default function HtmlAnimationStudio({
                     }}
                     spellCheck={false}
                     aria-label="HTML code editor"
-                    className="flex-1 min-h-[240px] w-full p-4 bg-[#141518] text-[#E9EAEC] font-['JB_Mono',monospace] text-xs leading-relaxed border-0 resize-none focus:outline-none"
+                    className="flex-1 min-h-[270px] w-full p-4 bg-[#141518] text-[#E9EAEC] font-['JB_Mono',monospace] text-xs leading-relaxed border-0 resize-none focus:outline-none"
                   />
                 </div>
                 <div className="flex flex-col">
                   <div className="px-4 py-1.5 bg-[#141518] border-b border-white/8 font-['JB_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.1em] text-[#E0313F]">
-                    CSS Animation Rules
+                    Pro CSS Rules ({editCssLines} lines)
                   </div>
                   <textarea
                     value={editCss}
@@ -756,12 +797,12 @@ export default function HtmlAnimationStudio({
                     }}
                     spellCheck={false}
                     aria-label="CSS code editor"
-                    className="flex-1 min-h-[240px] w-full p-4 bg-[#141518] text-[#CBD7D7] font-['JB_Mono',monospace] text-xs leading-relaxed border-0 resize-none focus:outline-none"
+                    className="flex-1 min-h-[270px] w-full p-4 bg-[#141518] text-[#CBD7D7] font-['JB_Mono',monospace] text-xs leading-relaxed border-0 resize-none focus:outline-none"
                   />
                 </div>
               </div>
             ) : (
-              <pre className="flex-1 min-h-[275px] max-h-[340px] overflow-auto p-4 m-0 bg-[#141518] text-[#CBD7D7] font-['JB_Mono',monospace] text-xs leading-relaxed">
+              <pre className="flex-1 min-h-[300px] max-h-[360px] overflow-auto p-4 m-0 bg-[#141518] text-[#CBD7D7] font-['JB_Mono',monospace] text-xs leading-relaxed">
                 {fullDoc}
               </pre>
             )}
@@ -832,6 +873,28 @@ export default function HtmlAnimationStudio({
                 aria-label="Search animations"
                 className="w-full sm:w-64 px-3.5 py-2 bg-[#F0F2F4] border border-[#111012]/20 text-sm text-[#111012] placeholder:text-[#4D4A4E]/70 font-['JB_Mono',monospace] focus:outline-none focus:border-[#E0313F]"
               />
+              <button
+                type="button"
+                onClick={() => {
+                  const allOpen = CHAPTERS.every(
+                    (c) => chapterLimits[c.id] >= HTML_ANIMATIONS.filter((a) => a.category === c.id).length
+                  );
+                  if (allOpen) {
+                    setChapterLimits(INITIAL_LIMITS);
+                  } else {
+                    setChapterLimits({
+                      buttons: 300,
+                      hover: 135,
+                      active: 100,
+                      cursors: 65,
+                      motion: 300,
+                    });
+                  }
+                }}
+                className="px-3.5 py-2 bg-[#E0313F] hover:bg-[#c82633] text-white border-0 font-['JB_Mono',monospace] text-[10.5px] font-bold uppercase cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+              >
+                Expand All {HTML_ANIMATIONS.length}
+              </button>
             </div>
           </div>
 

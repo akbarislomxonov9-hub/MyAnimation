@@ -3,7 +3,19 @@ export type AnimCategory = 'buttons' | 'hover' | 'active' | 'cursors' | 'motion'
 export type AnimLayout = 'compact' | 'standard' | 'wide' | 'tall' | 'featured';
 
 export interface AnimNode {
-  tag: 'button' | 'div' | 'span' | 'small' | 'i' | 'label' | 'input' | 'details' | 'summary' | 'p';
+  tag:
+    | 'button'
+    | 'div'
+    | 'span'
+    | 'small'
+    | 'i'
+    | 'label'
+    | 'input'
+    | 'details'
+    | 'summary'
+    | 'p'
+    | 'form'
+    | 'textarea';
   className?: string;
   type?: string;
   name?: string;

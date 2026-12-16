@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DevBgCanvas from './components/DevBgCanvas';
+import GlobalClickHoldLayer from './components/GlobalClickHoldLayer';
 import HackerIdentityTicker from './components/HackerIdentityTicker';
 import MonsSections from './components/MonsSections';
 import { initCodeVeilWebGL, type CodeVeilController } from './utils/codeVeilWebgl';
@@ -11,7 +12,7 @@ import { initUnmaskWebGL, type UnmaskController } from './utils/unmaskWebgl';
 const MODEL_IMAGE_SRC = '/assets/aistudio/image_e6494894.png';
 
 type Tier = 'L' | 'S' | 'P';
-type NavTab = 'studio' | 'animations' | 'motion' | 'games';
+type NavTab = 'studio' | 'animations' | 'motion' | 'games' | 'uiverse';
 
 interface SpecState {
   piece: KitPiece;
@@ -228,7 +229,7 @@ export default function App() {
       const y = window.scrollY;
       setScrollProgress(Math.max(0, Math.min(1, y / maxScroll)));
 
-      const sections: NavTab[] = ['studio', 'animations', 'motion', 'games'];
+      const sections: NavTab[] = ['studio', 'animations', 'motion', 'games', 'uiverse'];
       let current: NavTab | null = null;
       for (const id of sections) {
         const el = document.getElementById(id);
@@ -682,7 +683,7 @@ export default function App() {
       </a>
 
       <nav ref={navRef} data-tier={tier} className="hud-nav rv" aria-label="Primary navigation">
-        {(['studio', 'animations', 'motion', 'games'] as NavTab[]).map((tab) => (
+        {(['studio', 'animations', 'motion', 'games', 'uiverse'] as NavTab[]).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -693,7 +694,7 @@ export default function App() {
               scrollToSection(tab);
             }}
           >
-            {tab === 'games' ? '100 Games' : tab}
+            {tab === 'games' ? '100 Games' : tab === 'uiverse' ? 'Uiverse' : tab}
           </button>
         ))}
         <button
@@ -1079,6 +1080,8 @@ export default function App() {
           />
         </div>
       )}
+      {/* Site-Wide Pointer Click Pulse & Press-and-Hold Charge FX */}
+      <GlobalClickHoldLayer />
     </>
   );
 }

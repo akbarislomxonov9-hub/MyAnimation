@@ -2,6 +2,7 @@ import type { AnimCategory, AnimLayout, AnimNode, HtmlAnimationItem, RawAnimSpec
 import { WOW_BUTTONS_300 } from './wowButtons300';
 import { WOW_ANIMATIONS_300 } from './wowAnimations300';
 import { WOW_MOTION_300 } from './wowMotion300';
+import { STANDALONE_EVENT_RUNTIME_JS } from '../utils/interactiveEvents';
 
 export type { AnimCategory, AnimLayout, AnimNode, HtmlAnimationItem, RawAnimSpec };
 
@@ -30,10 +31,11 @@ export function nodesToHtml(node: AnimNode, indent = 0): string {
 }
 
 export function buildStandaloneHtmlDoc(html: string, css: string, darkStage: boolean): string {
-  const bg = darkStage ? '#141518' : '#E6E8EA';
+  const bg = darkStage ? '#0D0F14' : '#E6E8EA';
   const color = darkStage ? '#E9EAEC' : '#111012';
+  const theme = darkStage ? 'dark' : 'light';
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="${theme}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -42,20 +44,22 @@ export function buildStandaloneHtmlDoc(html: string, css: string, darkStage: boo
   html, body {
     margin: 0;
     width: 100%;
-    height: 100%;
+    min-height: 100%;
+    padding: 12px;
     background: ${bg};
     color: ${color};
     font-family: "Sora", "Inter", system-ui, sans-serif;
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
+    overflow: auto;
   }
 ${css}
 </style>
 </head>
 <body>
 ${html}
+${STANDALONE_EVENT_RUNTIME_JS}
 </body>
 </html>`;
 }

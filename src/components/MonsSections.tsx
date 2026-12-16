@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import HtmlAnimationStudio from './HtmlAnimationStudio';
 import OfflineGamesSection from './OfflineGamesSection';
+import UiverseGallerySection from './UiverseGallerySection';
 
 type PhysicsPreset = 'magnetic' | 'lattice' | 'interference' | 'orbital';
 
@@ -125,7 +126,7 @@ function InteractivePhysicsSandbox({
   pulseNonce: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pointerRef = useRef({ x: -999, y: -999, active: false });
+  const pointerRef = useRef({ x: -999, y: -999, active: false, holding: false, holdStart: 0 });
   const shockwavesRef = useRef<{ x: number; y: number; r: number; alpha: number }[]>([]);
 
   useEffect(() => {
@@ -314,6 +315,21 @@ function InteractivePhysicsSandbox({
         });
       }
 
+      if (pointerRef.current.holding) {
+        const pct = Math.min(1, (now - pointerRef.current.holdStart) / 600);
+        const hr = 18 + pct * 44;
+        ctx.strokeStyle = pct >= 1 ? '#38BDF8' : '#F59E0B';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(px, py, hr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(224, 49, 63, ${(0.08 + pct * 0.22).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, hr * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       ctx.strokeStyle = '#E0313F';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -334,27 +350,46 @@ function InteractivePhysicsSandbox({
     <canvas
       ref={canvasRef}
       className="w-full h-full min-h-[340px] block cursor-crosshair"
-      onPointerMove={(e) => {
+      onPointerDown={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         pointerRef.current = {
           x: (e.clientX - rect.left) / Math.max(1, rect.width),
           y: (e.clientY - rect.top) / Math.max(1, rect.height),
           active: true,
+          holding: true,
+          holdStart: performance.now(),
         };
       }}
-      onPointerLeave={() => {
-        pointerRef.current.active = false;
+      onPointerMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        pointerRef.current.x = (e.clientX - rect.left) / Math.max(1, rect.width);
+        pointerRef.current.y = (e.clientY - rect.top) / Math.max(1, rect.height);
+        pointerRef.current.active = true;
       }}
-      onClick={(e) => {
+      onPointerUp={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         const dprX = canvasRef.current ? canvasRef.current.width / rect.width : 1;
         const dprY = canvasRef.current ? canvasRef.current.height / rect.height : 1;
-        shockwavesRef.current.push({
-          x: (e.clientX - rect.left) * dprX,
-          y: (e.clientY - rect.top) * dprY,
-          r: 8,
-          alpha: 1,
-        });
+        const cx = (e.clientX - rect.left) * dprX;
+        const cy = (e.clientY - rect.top) * dprY;
+        const held = performance.now() - pointerRef.current.holdStart;
+        pointerRef.current.holding = false;
+        const burstCount = held >= 450 ? 3 : 1;
+        for (let b = 0; b < burstCount; b++) {
+          shockwavesRef.current.push({
+            x: cx,
+            y: cy,
+            r: 8 + b * 14,
+            alpha: 1 - b * 0.15,
+          });
+        }
+      }}
+      onPointerLeave={() => {
+        pointerRef.current.active = false;
+        pointerRef.current.holding = false;
+      }}
+      onPointerCancel={() => {
+        pointerRef.current.holding = false;
       }}
     />
   );
@@ -383,8 +418,8 @@ export default function MonsSections({
       {/* Animated Marquee Ribbon Divider */}
       <div className="border-t border-b border-[#111012]/12 bg-[#1B1C1F] text-[#E9EAEC] overflow-hidden py-3 select-none">
         <div className="marquee-track font-['JB_Mono',monospace] text-xs font-medium tracking-[0.14em] uppercase whitespace-nowrap">
-          <span>900 HTML & CSS Animations · 100 Offline Dino & Arcade Games · Dark & Light Mode · @Akbarbek_busines ·</span>
-          <span>900 HTML & CSS Animations · 100 Offline Dino & Arcade Games · Dark & Light Mode · @Akbarbek_busines ·</span>
+          <span>900 HTML & CSS Animations · 100 Offline Dino & Arcade Games · 400 Uiverse Elements · @Akbarbek_busines ·</span>
+          <span>900 HTML & CSS Animations · 100 Offline Dino & Arcade Games · 400 Uiverse Elements · @Akbarbek_busines ·</span>
         </div>
       </div>
 
@@ -561,6 +596,9 @@ export default function MonsSections({
       {/* SECTION 4: 100 PLAYABLE OFFLINE NO-INTERNET ARCADE GAMES (#games) */}
       <OfflineGamesSection siteTheme={siteTheme} />
 
+      {/* SECTION 5: UIVERSE.IO ELEMENTS UNIVERSE AT BOTTOM OF SITE (#uiverse) */}
+      <UiverseGallerySection siteTheme={siteTheme} />
+
       {/* Quiet Footer */}
       <footer className="bg-[#1B1C1F] border-t border-white/12 text-[#CBD7D7]/75 px-6 md:px-12 lg:px-16 py-10">
         <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
@@ -578,7 +616,7 @@ export default function MonsSections({
               <span className="w-1 h-2 bg-[#E0313F] -skew-x-[20deg]" />
             </div>
             <span className="font-['JB_Mono',monospace] text-xs tracking-[0.1em] uppercase">
-              MONS · 900 Animations & 100 Offline Games · @Akbarbek_busines
+              MONS · 900 Animations · 100 Offline Games · 400 Uiverse · @Akbarbek_busines
             </span>
           </div>
 
@@ -601,6 +639,9 @@ export default function MonsSections({
             </a>
             <a href="#games" className="text-[#CBD7D7]/80 hover:text-[#E0313F] no-underline transition-colors">
               100 Games
+            </a>
+            <a href="#uiverse" className="text-[#CBD7D7]/80 hover:text-[#E0313F] no-underline transition-colors">
+              Uiverse 400
             </a>
             <a href="#motion" className="text-[#CBD7D7]/80 hover:text-[#E0313F] no-underline transition-colors">
               Motion
